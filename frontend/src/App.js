@@ -679,12 +679,20 @@ function App() {
                         {formatCurrency(plan.amount)} / {formatInterval(plan.intervalDays)}
                       </div>
                     </div>
-                    <Button 
-                      className="btn-secondary"
-                      onClick={() => startEditingPlan(plan)}
-                    >
-                      Edit
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        className="btn-secondary"
+                        onClick={() => startEditingPlan(plan)}
+                      >
+                        Edit
+                      </Button>
+                      <Button 
+                        className="btn-secondary text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => setDeletingPlan(plan)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}

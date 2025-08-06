@@ -1,0 +1,157 @@
+'use client'
+
+import { useRef, useState, useEffect } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Box, Sphere } from '@react-three/drei'
+import * as THREE from 'three'
+import { Muscle } from '@/types/anatomy'
+import muscleData from '@/data/muscles.json'
+
+interface HumanModelProps {
+  viewMode: 'front' | 'back'
+  selectedMuscle: Muscle | null
+  onMuscleSelect: (muscle: Muscle | null) => void
+  searchQuery: string
+}
+
+interface MuscleGeometry {
+  position: [number, number, number]
+  size: [number, number, number]
+  muscle: Muscle
+  color: string
+}
+
+export default function HumanModel({ 
+  viewMode, 
+  selectedMuscle, 
+  onMuscleSelect, 
+  searchQuery 
+}: HumanModelProps) {
+  const groupRef = useRef<THREE.Group>(null)
+  const { raycaster, camera, gl, scene } = useThree()
+  const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null)
+  
+  // Convert muscle data to 3D geometry positions
+  const muscleGeometries: MuscleGeometry[] = muscleData.muscles.map(muscle => ({
+    position: [muscle.position.x, muscle.position.y, muscle.position.z],
+    size: [0.3, 0.4, 0.2],
+    muscle: muscle as Muscle,
+    color: muscle.color
+  }))
+
+  // Animate the model rotation based on view mode
+  useFrame(() => {
+    if (groupRef.current) {
+      const targetRotation = viewMode === 'front' ? 0 : Math.PI
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        targetRotation,
+        0.05
+      )
+    }
+  })
+
+  // Handle mouse clicks on muscles
+  const handlePointerDown = (event: any, muscle: Muscle) => {
+    event.stopPropagation()
+    onMuscleSelect(muscle)
+  }
+
+  // Handle mouse hover for muscle highlighting
+  const handlePointerOver = (event: any, muscleId: string) => {
+    event.stopPropagation()
+    setHoveredMuscle(muscleId)
+    gl.domElement.style.cursor = 'pointer'
+  }
+
+  const handlePointerOut = () => {
+    setHoveredMuscle(null)
+    gl.domElement.style.cursor = 'grab'
+  }
+
+  // Filter muscles based on search query
+  const getFilteredMuscles = () => {
+    if (!searchQuery) return muscleGeometries
+    
+    return muscleGeometries.filter(item => 
+      item.muscle.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.muscle.scientificName.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+  }
+
+  const filteredMuscles = getFilteredMuscles()
+
+  return (
+    <group ref={groupRef}>
+      {/* Simple body outline - torso */}
+      <Box args={[0.8, 1.6, 0.4]} position={[0, 1, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Box>
+      
+      {/* Head */}
+      <Sphere args={[0.25]} position={[0, 2.2, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Sphere>
+      
+      {/* Arms */}
+      <Box args={[0.2, 0.8, 0.2]} position={[0.6, 1.2, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Box>
+      <Box args={[0.2, 0.8, 0.2]} position={[-0.6, 1.2, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Box>
+      
+      {/* Legs */}
+      <Box args={[0.25, 1.2, 0.25]} position={[0.2, -0.2, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Box>
+      <Box args={[0.25, 1.2, 0.25]} position={[-0.2, -0.2, 0]}>
+        <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
+      </Box>
+
+      {/* Muscle Groups */}
+      {filteredMuscles.map((item, index) => {
+        const isSelected = selectedMuscle?.id === item.muscle.id
+        const isHovered = hoveredMuscle === item.muscle.id
+        const isHighlighted = searchQuery && 
+          (item.muscle.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+           item.muscle.scientificName.toLowerCase().includes(searchQuery.toLowerCase()))
+        
+        let opacity = 0.7
+        let scale = 1
+        
+        if (isSelected) {
+          opacity = 1
+          scale = 1.1
+        } else if (isHovered) {
+          opacity = 0.9
+          scale = 1.05
+        } else if (isHighlighted) {
+          opacity = 0.9
+        } else if (searchQuery) {
+          opacity = 0.3
+        }
+
+        return (
+          <Box
+            key={`${item.muscle.id}-${index}`}
+            args={item.size}
+            position={item.position}
+            scale={scale}
+            onPointerDown={(e) => handlePointerDown(e, item.muscle)}
+            onPointerOver={(e) => handlePointerOver(e, item.muscle.id)}
+            onPointerOut={handlePointerOut}
+          >
+            <meshStandardMaterial 
+              color={item.color}
+              transparent
+              opacity={opacity}
+              emissive={isSelected || isHovered ? item.color : '#000000'}
+              emissiveIntensity={isSelected ? 0.3 : isHovered ? 0.1 : 0}
+            />
+          </Box>
+        )
+      })}
+    </group>
+  )
+}

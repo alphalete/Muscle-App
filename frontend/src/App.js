@@ -564,14 +564,23 @@ function App() {
                         ) : (
                           <Badge className="status-badge status-paid">All Paid</Badge>
                         )}
-                        <Button 
-                          className="btn-secondary"
-                          size="sm"
-                          onClick={() => fetchMemberDetail(member.id)}
-                        >
-                          <Eye className="w-3 h-3 mr-1" />
-                          Details
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            className="btn-secondary"
+                            size="sm"
+                            onClick={() => fetchMemberDetail(member.id)}
+                          >
+                            <Eye className="w-3 h-3 mr-1" />
+                            Details
+                          </Button>
+                          <Button 
+                            className="btn-secondary text-red-600 hover:text-red-700 hover:bg-red-50"
+                            size="sm"
+                            onClick={() => setDeletingMember(member)}
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>

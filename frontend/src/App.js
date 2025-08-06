@@ -598,6 +598,85 @@ function App() {
                 </Card>
               ))}
             </div>
+
+            {/* Edit Plan Modal */}
+            {editingPlan && (
+              <Dialog open={!!editingPlan} onOpenChange={() => cancelEditingPlan()}>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Edit Membership Plan</DialogTitle>
+                    <DialogDescription>
+                      Update the membership plan details.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleUpdatePlan} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="editPlanName">Plan Name</Label>
+                      <Input
+                        id="editPlanName"
+                        value={planForm.name}
+                        onChange={(e) => setPlanForm({...planForm, name: e.target.value})}
+                        placeholder="e.g., Premium Membership"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="editDescription">Description</Label>
+                      <Textarea
+                        id="editDescription"
+                        value={planForm.description}
+                        onChange={(e) => setPlanForm({...planForm, description: e.target.value})}
+                        placeholder="Plan features and benefits..."
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="editAmount">Amount ($)</Label>
+                        <Input
+                          id="editAmount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={planForm.amount}
+                          onChange={(e) => setPlanForm({...planForm, amount: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="editIntervalDays">Billing Interval</Label>
+                        <Select 
+                          value={planForm.intervalDays.toString()} 
+                          onValueChange={(value) => setPlanForm({...planForm, intervalDays: parseInt(value)})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="30">Monthly (30 days)</SelectItem>
+                            <SelectItem value="90">Quarterly (90 days)</SelectItem>
+                            <SelectItem value="365">Yearly (365 days)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button type="submit" className="flex-1" disabled={isLoading}>
+                        {isLoading ? "Updating..." : "Update Plan"}
+                      </Button>
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={cancelEditingPlan}
+                        disabled={isLoading}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
           </TabsContent>
 
           {/* Members Tab */}

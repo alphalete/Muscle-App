@@ -36,31 +36,31 @@ export default function HumanModel({
     let size: [number, number, number] = [0.3, 0.4, 0.2]
     let position = [muscle.position.x, muscle.position.y, muscle.position.z]
     
-    // Customize size and position based on muscle type
+    // Customize size and position based on muscle type for better anatomical accuracy
     switch (muscle.id) {
       case 'chest':
-        size = [0.6, 0.4, 0.3]
-        position = [0, 1.4, 0.45]
+        size = [0.7, 0.5, 0.3]
+        position = [0, 1.3, 0.25]  // Center chest, front-facing
         break
       case 'biceps':
-        size = [0.25, 0.4, 0.15]
-        position = [0.65, 1.2, 0.1]
+        size = [0.2, 0.35, 0.15]
+        position = [0.45, 1.2, 0.2]  // Right arm, front-facing  
         break
       case 'triceps':
-        size = [0.25, 0.4, 0.15]
-        position = [-0.65, 1.2, -0.1]
+        size = [0.2, 0.35, 0.15]
+        position = [-0.45, 1.2, -0.2]  // Left arm, back-facing
         break
       case 'shoulders':
-        size = [0.4, 0.3, 0.4]
-        position = [0, 1.7, 0.2]
+        size = [0.5, 0.25, 0.3]
+        position = [0, 1.65, 0.1]  // Top of torso
         break
       case 'quadriceps':
-        size = [0.35, 0.8, 0.25]
-        position = [0.25, 0.3, 0.15]
+        size = [0.3, 0.7, 0.2]
+        position = [0.22, 0.2, 0.2]  // Front thigh, right leg
         break
       case 'latissimus':
-        size = [0.7, 0.6, 0.2]
-        position = [0, 1.1, -0.45]
+        size = [0.6, 0.7, 0.15]
+        position = [0, 1.0, -0.3]  // Back torso, wide lat spread
         break
     }
     

@@ -31,13 +31,46 @@ export default function HumanModel({
   const { raycaster, camera, gl, scene } = useThree()
   const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null)
   
-  // Convert muscle data to 3D geometry positions
-  const muscleGeometries: MuscleGeometry[] = muscleData.muscles.map(muscle => ({
-    position: [muscle.position.x, muscle.position.y, muscle.position.z],
-    size: [0.3, 0.4, 0.2],
-    muscle: muscle as Muscle,
-    color: muscle.color
-  }))
+  // Convert muscle data to 3D geometry positions with better anatomical placement
+  const muscleGeometries: MuscleGeometry[] = muscleData.muscles.map(muscle => {
+    let size: [number, number, number] = [0.3, 0.4, 0.2]
+    let position = [muscle.position.x, muscle.position.y, muscle.position.z]
+    
+    // Customize size and position based on muscle type
+    switch (muscle.id) {
+      case 'chest':
+        size = [0.6, 0.4, 0.3]
+        position = [0, 1.4, 0.45]
+        break
+      case 'biceps':
+        size = [0.25, 0.4, 0.15]
+        position = [0.65, 1.2, 0.1]
+        break
+      case 'triceps':
+        size = [0.25, 0.4, 0.15]
+        position = [-0.65, 1.2, -0.1]
+        break
+      case 'shoulders':
+        size = [0.4, 0.3, 0.4]
+        position = [0, 1.7, 0.2]
+        break
+      case 'quadriceps':
+        size = [0.35, 0.8, 0.25]
+        position = [0.25, 0.3, 0.15]
+        break
+      case 'latissimus':
+        size = [0.7, 0.6, 0.2]
+        position = [0, 1.1, -0.45]
+        break
+    }
+    
+    return {
+      position: position as [number, number, number],
+      size,
+      muscle: muscle as Muscle,
+      color: muscle.color
+    }
+  })
 
   // Animate the model rotation based on view mode
   useFrame(() => {

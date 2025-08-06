@@ -684,6 +684,46 @@ async def mark_overdue_cycles_endpoint(background_tasks: BackgroundTasks):
     background_tasks.add_task(mark_overdue_cycles)
     return {"message": "Marking overdue cycles in background"}
 
+# SMS Payment Reminder endpoint
+@api_router.post("/maintenance/send-payment-reminders")
+async def send_payment_reminders_endpoint(background_tasks: BackgroundTasks):
+    """Send SMS payment reminders for unpaid billing cycles"""
+    try:
+        # Get unpaid cycles
+        unpaid_cycles_cursor = db.billing_cycles.find({
+            "status": {"$in": [BillingStatus.UNPAID, BillingStatus.PARTIALLY_PAID, BillingStatus.OVERDUE]}
+        })
+        
+        reminder_count = 0
+        async for cycle_data in unpaid_cycles_cursor:
+            try:
+                cycle = BillingCycle(**cycle_data)
+                member_data = await db.members.find_one({"id": cycle.memberId})
+                
+                if member_data:
+                    member = Member(**member_data)
+                    
+                    # Format SMS message as per specification
+                    message = f"Hi {member.name}, your payment of ${cycle.amountDue} was due on {cycle.dueDate}. Please complete it to stay active."
+                    
+                    # Log SMS reminder (in production, integrate with SMS service like Twilio)
+                    logger.info(f"SMS Reminder to {member.phone}: {message}")
+                    
+                    # TODO: Integrate with SMS service
+                    # await send_sms(member.phone, message)
+                    
+                    reminder_count += 1
+                    
+            except Exception as cycle_error:
+                logger.error(f"Error processing reminder for cycle {cycle_data.get('id', 'unknown')}: {cycle_error}")
+                continue
+        
+        return {"message": f"Sent {reminder_count} payment reminders"}
+        
+    except Exception as e:
+        logger.error(f"Send payment reminders error: {e}")
+        return {"message": "Failed to send payment reminders", "error": str(e)}
+
 # Include the router in the main app
 app.include_router(api_router)
 

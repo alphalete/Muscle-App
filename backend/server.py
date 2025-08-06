@@ -246,7 +246,9 @@ async def create_lead(lead: LeadCreate):
         lead_dict = lead.dict()
         lead_dict['followUpDate'] = lead_dict['followUpDate'].isoformat()
         lead_obj = Lead(**lead_dict)
+        # Convert the lead object to dict and ensure dates are strings for MongoDB
         lead_data = lead_obj.dict()
+        lead_data['followUpDate'] = lead_dict['followUpDate']  # Use the ISO string
         await db.leads.insert_one(lead_data)
         return lead_obj
     except Exception as e:

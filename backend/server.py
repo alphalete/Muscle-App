@@ -205,7 +205,10 @@ async def create_payment(payment: PaymentCreate):
         payment_dict['date'] = payment_dict['date'].isoformat()
         payment_dict['dueDate'] = payment_dict['dueDate'].isoformat()
         payment_obj = Payment(**payment_dict)
+        # Convert the payment object to dict and ensure dates are strings for MongoDB
         payment_data = payment_obj.dict()
+        payment_data['date'] = payment_dict['date']  # Use the ISO string
+        payment_data['dueDate'] = payment_dict['dueDate']  # Use the ISO string
         await db.payments.insert_one(payment_data)
         return payment_obj
     except Exception as e:

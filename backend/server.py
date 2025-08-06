@@ -45,13 +45,26 @@ class LeadStatus(str, Enum):
     LOST = "Lost"
 
 # Models
+class MembershipPlan(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    description: str
+    amount: float
+    intervalDays: int  # e.g., 30, 90, 365
+
+class MembershipPlanCreate(BaseModel):
+    name: str
+    description: str
+    amount: float
+    intervalDays: int
+
 class Member(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     phone: str
     email: str
     joinDate: date
-    billingIntervalDays: int = 30  # Default to 30 days
+    planId: str
     notes: Optional[str] = ""
 
 class MemberCreate(BaseModel):
@@ -59,7 +72,7 @@ class MemberCreate(BaseModel):
     phone: str
     email: str
     joinDate: date
-    billingIntervalDays: int = 30
+    planId: str
     notes: Optional[str] = ""
 
 class BillingCycle(BaseModel):
@@ -67,14 +80,14 @@ class BillingCycle(BaseModel):
     memberId: str
     startDate: date
     dueDate: date
-    amountDue: float = 300.0  # Default monthly fee
+    amountDue: float
     status: BillingStatus = BillingStatus.UNPAID
 
 class BillingCycleCreate(BaseModel):
     memberId: str
     startDate: date
     dueDate: date
-    amountDue: float = 300.0
+    amountDue: float
     status: BillingStatus = BillingStatus.UNPAID
 
 class Payment(BaseModel):
@@ -116,22 +129,41 @@ class DashboardStats(BaseModel):
     overdueCycles: int
     unpaidAmount: float
 
-class MemberWithCurrentCycle(BaseModel):
+class MemberWithPlanAndCycle(BaseModel):
     member: Member
+    plan: Optional[MembershipPlan] = None
     currentCycle: Optional[BillingCycle] = None
+
+class MemberDetail(BaseModel):
+    member: Member
+    plan: MembershipPlan
+    currentCycle: Optional[BillingCycle] = None
+    billingHistory: List[BillingCycle] = []
+
+class BillingCycleWithPayments(BaseModel):
+    cycle: BillingCycle
+    payments: List[Payment] = []
+    member: Member
+    totalPaid: float = 0
 
 # Helper Functions
 async def create_billing_cycle_for_member(member: Member):
-    """Create initial billing cycle when member joins"""
+    """Create initial billing cycle when member joins using their plan"""
     try:
+        # Get the member's plan
+        plan = await db.membership_plans.find_one({"id": member.planId})
+        if not plan:
+            logger.error(f"Plan not found for member {member.id}")
+            return
+        
         start_date = member.joinDate
-        due_date = start_date + timedelta(days=member.billingIntervalDays)
+        due_date = start_date + timedelta(days=plan['intervalDays'])
         
         billing_cycle = BillingCycle(
             memberId=member.id,
             startDate=start_date,
             dueDate=due_date,
-            amountDue=300.0,  # Default amount
+            amountDue=plan['amount'],
             status=BillingStatus.UNPAID
         )
         
@@ -140,7 +172,7 @@ async def create_billing_cycle_for_member(member: Member):
         cycle_data['dueDate'] = cycle_data['dueDate'].isoformat()
         
         await db.billing_cycles.insert_one(cycle_data)
-        logger.info(f"Created billing cycle for member {member.id}")
+        logger.info(f"Created billing cycle for member {member.id} with plan {plan['name']}")
         return billing_cycle
     except Exception as e:
         logger.error(f"Failed to create billing cycle: {e}")
@@ -187,19 +219,20 @@ async def advance_billing_cycle(billing_cycle_id: str):
         # Get current billing cycle and member
         cycle = await db.billing_cycles.find_one({"id": billing_cycle_id})
         member = await db.members.find_one({"id": cycle['memberId']})
+        plan = await db.membership_plans.find_one({"id": member['planId']})
         
-        if not cycle or not member:
+        if not cycle or not member or not plan:
             return
         
         # Create next billing cycle
         next_start = datetime.fromisoformat(cycle['dueDate']).date()
-        next_due = next_start + timedelta(days=member['billingIntervalDays'])
+        next_due = next_start + timedelta(days=plan['intervalDays'])
         
         next_cycle = BillingCycle(
             memberId=member['id'],
             startDate=next_start,
             dueDate=next_due,
-            amountDue=cycle['amountDue'],
+            amountDue=plan['amount'],
             status=BillingStatus.UNPAID
         )
         
@@ -208,7 +241,7 @@ async def advance_billing_cycle(billing_cycle_id: str):
         cycle_data['dueDate'] = cycle_data['dueDate'].isoformat()
         
         await db.billing_cycles.insert_one(cycle_data)
-        logger.info(f"Advanced billing cycle for member {member['id']}")
+        logger.info(f"Advanced billing cycle for member {member['id']} using plan {plan['name']}")
     except Exception as e:
         logger.error(f"Failed to advance billing cycle: {e}")
 
@@ -230,7 +263,7 @@ async def mark_overdue_cycles():
 # Routes
 @api_router.get("/")
 async def root():
-    return {"message": "GymCore Billing API is running"}
+    return {"message": "GymCore Membership Plans API is running"}
 
 # Dashboard
 @api_router.get("/dashboard", response_model=DashboardStats)
@@ -295,10 +328,83 @@ async def get_dashboard_stats():
             overdueCycles=0, unpaidAmount=0
         )
 
+# Membership Plans
+@api_router.post("/membership-plans", response_model=MembershipPlan)
+async def create_membership_plan(plan: MembershipPlanCreate):
+    try:
+        plan_dict = plan.dict()
+        plan_obj = MembershipPlan(**plan_dict)
+        plan_data = plan_obj.dict()
+        await db.membership_plans.insert_one(plan_data)
+        return plan_obj
+    except Exception as e:
+        logger.error(f"Create membership plan error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to create membership plan")
+
+@api_router.get("/membership-plans", response_model=List[MembershipPlan])
+async def get_membership_plans():
+    try:
+        plans_cursor = db.membership_plans.find().sort("name", 1)
+        plans = []
+        async for plan in plans_cursor:
+            plans.append(MembershipPlan(**plan))
+        return plans
+    except Exception as e:
+        logger.error(f"Get membership plans error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get membership plans")
+
+@api_router.get("/membership-plans/{plan_id}", response_model=MembershipPlan)
+async def get_membership_plan(plan_id: str):
+    try:
+        plan = await db.membership_plans.find_one({"id": plan_id})
+        if plan:
+            return MembershipPlan(**plan)
+        raise HTTPException(status_code=404, detail="Membership plan not found")
+    except Exception as e:
+        logger.error(f"Get membership plan error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get membership plan")
+
+@api_router.put("/membership-plans/{plan_id}", response_model=MembershipPlan)
+async def update_membership_plan(plan_id: str, plan: MembershipPlanCreate):
+    try:
+        plan_dict = plan.dict()
+        result = await db.membership_plans.update_one(
+            {"id": plan_id},
+            {"$set": plan_dict}
+        )
+        if result.matched_count:
+            updated_plan = await db.membership_plans.find_one({"id": plan_id})
+            return MembershipPlan(**updated_plan)
+        raise HTTPException(status_code=404, detail="Membership plan not found")
+    except Exception as e:
+        logger.error(f"Update membership plan error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to update membership plan")
+
+@api_router.delete("/membership-plans/{plan_id}")
+async def delete_membership_plan(plan_id: str):
+    try:
+        # Check if any members are using this plan
+        member_count = await db.members.count_documents({"planId": plan_id})
+        if member_count > 0:
+            raise HTTPException(status_code=400, detail="Cannot delete plan with active members")
+        
+        result = await db.membership_plans.delete_one({"id": plan_id})
+        if result.deleted_count:
+            return {"message": "Membership plan deleted successfully"}
+        raise HTTPException(status_code=404, detail="Membership plan not found")
+    except Exception as e:
+        logger.error(f"Delete membership plan error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete membership plan")
+
 # Members
 @api_router.post("/members", response_model=Member)
 async def create_member(member: MemberCreate, background_tasks: BackgroundTasks):
     try:
+        # Verify the plan exists
+        plan = await db.membership_plans.find_one({"id": member.planId})
+        if not plan:
+            raise HTTPException(status_code=400, detail="Invalid membership plan ID")
+        
         member_dict = member.dict()
         member_dict['joinDate'] = member_dict['joinDate'].isoformat()
         member_obj = Member(**member_dict)
@@ -316,7 +422,7 @@ async def create_member(member: MemberCreate, background_tasks: BackgroundTasks)
         logger.error(f"Create member error: {e}")
         raise HTTPException(status_code=500, detail="Failed to create member")
 
-@api_router.get("/members", response_model=List[MemberWithCurrentCycle])
+@api_router.get("/members", response_model=List[MemberWithPlanAndCycle])
 async def get_members():
     try:
         members_cursor = db.members.find().sort("joinDate", -1)
@@ -324,6 +430,10 @@ async def get_members():
         
         async for member_data in members_cursor:
             member = Member(**member_data)
+            
+            # Get member's plan
+            plan = await db.membership_plans.find_one({"id": member.planId})
+            plan_obj = MembershipPlan(**plan) if plan else None
             
             # Get current billing cycle
             current_cycle = await db.billing_cycles.find_one({
@@ -335,23 +445,59 @@ async def get_members():
             if current_cycle:
                 cycle_obj = BillingCycle(**current_cycle)
             
-            result.append(MemberWithCurrentCycle(member=member, currentCycle=cycle_obj))
+            result.append(MemberWithPlanAndCycle(
+                member=member, 
+                plan=plan_obj, 
+                currentCycle=cycle_obj
+            ))
         
         return result
     except Exception as e:
         logger.error(f"Get members error: {e}")
         raise HTTPException(status_code=500, detail="Failed to get members")
 
-@api_router.get("/members/{member_id}", response_model=Member)
-async def get_member(member_id: str):
+@api_router.get("/members/{member_id}", response_model=MemberDetail)
+async def get_member_detail(member_id: str):
     try:
-        member = await db.members.find_one({"id": member_id})
-        if member:
-            return Member(**member)
-        raise HTTPException(status_code=404, detail="Member not found")
+        # Get member
+        member_data = await db.members.find_one({"id": member_id})
+        if not member_data:
+            raise HTTPException(status_code=404, detail="Member not found")
+        
+        member = Member(**member_data)
+        
+        # Get member's plan
+        plan_data = await db.membership_plans.find_one({"id": member.planId})
+        if not plan_data:
+            raise HTTPException(status_code=404, detail="Member's plan not found")
+        
+        plan = MembershipPlan(**plan_data)
+        
+        # Get current billing cycle
+        current_cycle = await db.billing_cycles.find_one({
+            "memberId": member_id,
+            "status": {"$ne": BillingStatus.PAID}
+        }, sort=[("dueDate", 1)])
+        
+        cycle_obj = None
+        if current_cycle:
+            cycle_obj = BillingCycle(**current_cycle)
+        
+        # Get billing history
+        billing_history = []
+        history_cursor = db.billing_cycles.find({"memberId": member_id}).sort("startDate", -1).limit(10)
+        async for cycle_data in history_cursor:
+            billing_history.append(BillingCycle(**cycle_data))
+        
+        return MemberDetail(
+            member=member,
+            plan=plan,
+            currentCycle=cycle_obj,
+            billingHistory=billing_history
+        )
     except Exception as e:
-        logger.error(f"Get member error: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get member")
+        logger.error(f"Get member detail error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get member detail")
 
 # Billing Cycles
 @api_router.get("/billing-cycles", response_model=List[BillingCycle])
@@ -381,16 +527,50 @@ async def get_unpaid_billing_cycles():
         logger.error(f"Get unpaid billing cycles error: {e}")
         raise HTTPException(status_code=500, detail="Failed to get unpaid billing cycles")
 
-@api_router.get("/billing-cycles/{cycle_id}", response_model=BillingCycle)
-async def get_billing_cycle(cycle_id: str):
+@api_router.get("/billing-cycles/{cycle_id}", response_model=BillingCycleWithPayments)
+async def get_billing_cycle_detail(cycle_id: str):
     try:
-        cycle = await db.billing_cycles.find_one({"id": cycle_id})
-        if cycle:
-            return BillingCycle(**cycle)
-        raise HTTPException(status_code=404, detail="Billing cycle not found")
+        # Get billing cycle
+        cycle_data = await db.billing_cycles.find_one({"id": cycle_id})
+        if not cycle_data:
+            raise HTTPException(status_code=404, detail="Billing cycle not found")
+        
+        cycle = BillingCycle(**cycle_data)
+        
+        # Get member
+        member_data = await db.members.find_one({"id": cycle.memberId})
+        member = Member(**member_data) if member_data else None
+        
+        # Get payments for this cycle
+        payments = []
+        total_paid = 0
+        payments_cursor = db.payments.find({"billingCycleId": cycle_id}).sort("date", -1)
+        async for payment_data in payments_cursor:
+            payment = Payment(**payment_data)
+            payments.append(payment)
+            total_paid += payment.amount
+        
+        return BillingCycleWithPayments(
+            cycle=cycle,
+            payments=payments,
+            member=member,
+            totalPaid=total_paid
+        )
     except Exception as e:
-        logger.error(f"Get billing cycle error: {e}")
-        raise HTTPException(status_code=500, detail="Failed to get billing cycle")
+        logger.error(f"Get billing cycle detail error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get billing cycle detail")
+
+@api_router.get("/members/{member_id}/billing-history", response_model=List[BillingCycle])
+async def get_member_billing_history(member_id: str):
+    try:
+        cycles_cursor = db.billing_cycles.find({"memberId": member_id}).sort("startDate", -1)
+        cycles = []
+        async for cycle in cycles_cursor:
+            cycles.append(BillingCycle(**cycle))
+        return cycles
+    except Exception as e:
+        logger.error(f"Get member billing history error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get member billing history")
 
 # Payments
 @api_router.post("/payments", response_model=Payment)

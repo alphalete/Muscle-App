@@ -10,7 +10,7 @@ import { Badge } from "./components/ui/badge";
 import { Textarea } from "./components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { Users, DollarSign, Calendar, TrendingUp, Plus, UserPlus, CreditCard, AlertCircle, Clock } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Plus, UserPlus, CreditCard, AlertCircle, Clock, Settings, Eye, History } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -24,12 +24,15 @@ function App() {
     unpaidAmount: 0
   });
   const [members, setMembers] = useState([]);
+  const [membershipPlans, setMembershipPlans] = useState([]);
   const [billingCycles, setBillingCycles] = useState([]);
   const [unpaidCycles, setUnpaidCycles] = useState([]);
   const [payments, setPayments] = useState([]);
   const [leads, setLeads] = useState([]);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [selectedBillingCycle, setSelectedBillingCycle] = useState(null);
 
   // Form states
   const [memberForm, setMemberForm] = useState({
@@ -37,8 +40,15 @@ function App() {
     phone: "",
     email: "",
     joinDate: new Date().toISOString().split('T')[0],
-    billingIntervalDays: 30,
+    planId: "",
     notes: ""
+  });
+
+  const [planForm, setPlanForm] = useState({
+    name: "",
+    description: "",
+    amount: "",
+    intervalDays: 30
   });
   
   const [paymentForm, setPaymentForm] = useState({
@@ -68,6 +78,15 @@ function App() {
     }
   };
 
+  const fetchMembershipPlans = async () => {
+    try {
+      const response = await axios.get(`${API}/membership-plans`);
+      setMembershipPlans(response.data);
+    } catch (error) {
+      console.error('Error fetching membership plans:', error);
+    }
+  };
+
   const fetchMembers = async () => {
     try {
       const response = await axios.get(`${API}/members`);
@@ -77,12 +96,30 @@ function App() {
     }
   };
 
+  const fetchMemberDetail = async (memberId) => {
+    try {
+      const response = await axios.get(`${API}/members/${memberId}`);
+      setSelectedMember(response.data);
+    } catch (error) {
+      console.error('Error fetching member detail:', error);
+    }
+  };
+
   const fetchBillingCycles = async () => {
     try {
       const response = await axios.get(`${API}/billing-cycles`);
       setBillingCycles(response.data);
     } catch (error) {
       console.error('Error fetching billing cycles:', error);
+    }
+  };
+
+  const fetchBillingCycleDetail = async (cycleId) => {
+    try {
+      const response = await axios.get(`${API}/billing-cycles/${cycleId}`);
+      setSelectedBillingCycle(response.data);
+    } catch (error) {
+      console.error('Error fetching billing cycle detail:', error);
     }
   };
 
@@ -113,21 +150,41 @@ function App() {
     }
   };
 
+  // Create membership plan
+  const handleCreatePlan = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await axios.post(`${API}/membership-plans`, {
+        ...planForm,
+        amount: parseFloat(planForm.amount),
+        intervalDays: parseInt(planForm.intervalDays)
+      });
+      setPlanForm({
+        name: "",
+        description: "",
+        amount: "",
+        intervalDays: 30
+      });
+      await fetchMembershipPlans();
+    } catch (error) {
+      console.error('Error creating plan:', error);
+    }
+    setIsLoading(false);
+  };
+
   // Create member
   const handleCreateMember = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await axios.post(`${API}/members`, {
-        ...memberForm,
-        billingIntervalDays: parseInt(memberForm.billingIntervalDays)
-      });
+      await axios.post(`${API}/members`, memberForm);
       setMemberForm({
         name: "",
         phone: "",
         email: "",
         joinDate: new Date().toISOString().split('T')[0],
-        billingIntervalDays: 30,
+        planId: "",
         notes: ""
       });
       await fetchMembers();
@@ -158,6 +215,9 @@ function App() {
       await fetchDashboardStats();
       await fetchUnpaidCycles();
       await fetchBillingCycles();
+      if (selectedBillingCycle) {
+        await fetchBillingCycleDetail(selectedBillingCycle.cycle.id);
+      }
     } catch (error) {
       console.error('Error creating payment:', error);
     }
@@ -188,6 +248,7 @@ function App() {
 
   useEffect(() => {
     fetchDashboardStats();
+    fetchMembershipPlans();
     fetchMembers();
     fetchBillingCycles();
     fetchUnpaidCycles();
@@ -225,9 +286,16 @@ function App() {
     return member?.member?.name || 'Unknown Member';
   };
 
-  const getCycleInfo = (cycleId) => {
-    const cycle = [...billingCycles, ...unpaidCycles].find(c => c.id === cycleId);
-    return cycle || null;
+  const getPlanName = (planId) => {
+    const plan = membershipPlans.find(p => p.id === planId);
+    return plan?.name || 'Unknown Plan';
+  };
+
+  const formatInterval = (days) => {
+    if (days === 30) return 'Monthly';
+    if (days === 90) return 'Quarterly';
+    if (days === 365) return 'Yearly';
+    return `${days} days`;
   };
 
   return (
@@ -241,7 +309,7 @@ function App() {
                 <span className="text-white font-bold text-sm">GC</span>
               </div>
               <h1 className="text-xl font-bold text-gray-900">GymCore</h1>
-              <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">Billing System</span>
+              <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">Membership Plans</span>
             </div>
           </div>
         </div>
@@ -250,10 +318,14 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
               Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="plans" className="flex items-center gap-2">
+              <Settings className="w-4 h-4" />
+              Plans
             </TabsTrigger>
             <TabsTrigger value="members" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
@@ -348,9 +420,21 @@ function App() {
                           Due: {formatDate(cycle.dueDate)} • {formatCurrency(cycle.amountDue)}
                         </div>
                       </div>
-                      <Badge className={getStatusBadgeColor(cycle.status)}>
-                        {cycle.status}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getStatusBadgeColor(cycle.status)}>
+                          {cycle.status}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            fetchBillingCycleDetail(cycle.id);
+                            setActiveTab("billing");
+                          }}
+                        >
+                          <Eye className="w-3 h-3" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                   {unpaidCycles.length === 0 && (
@@ -361,6 +445,107 @@ function App() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Membership Plans Tab */}
+          <TabsContent value="plans" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold">Membership Plans</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Plan
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Create Membership Plan</DialogTitle>
+                    <DialogDescription>
+                      Define a new membership plan with pricing and billing interval.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleCreatePlan} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="planName">Plan Name</Label>
+                      <Input
+                        id="planName"
+                        value={planForm.name}
+                        onChange={(e) => setPlanForm({...planForm, name: e.target.value})}
+                        placeholder="e.g., Premium Membership"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        value={planForm.description}
+                        onChange={(e) => setPlanForm({...planForm, description: e.target.value})}
+                        placeholder="Plan features and benefits..."
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="amount">Amount ($)</Label>
+                        <Input
+                          id="amount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={planForm.amount}
+                          onChange={(e) => setPlanForm({...planForm, amount: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="intervalDays">Billing Interval</Label>
+                        <Select 
+                          value={planForm.intervalDays.toString()} 
+                          onValueChange={(value) => setPlanForm({...planForm, intervalDays: parseInt(value)})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="30">Monthly (30 days)</SelectItem>
+                            <SelectItem value="90">Quarterly (90 days)</SelectItem>
+                            <SelectItem value="365">Yearly (365 days)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      {isLoading ? "Creating..." : "Create Plan"}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            <div className="grid gap-4">
+              {membershipPlans.map((plan) => (
+                <Card key={plan.id}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h3 className="font-semibold">{plan.name}</h3>
+                        <p className="text-sm text-gray-600">{plan.description}</p>
+                        <div className="text-lg font-bold text-green-600">
+                          {formatCurrency(plan.amount)} / {formatInterval(plan.intervalDays)}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <Button variant="outline" size="sm">
+                          Edit
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
 
           {/* Members Tab */}
@@ -378,7 +563,7 @@ function App() {
                   <DialogHeader>
                     <DialogTitle>Add New Member</DialogTitle>
                     <DialogDescription>
-                      Enter member information to create a new account with billing cycle.
+                      Create a new member account with a membership plan.
                     </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={handleCreateMember} className="space-y-4">
@@ -424,15 +609,23 @@ function App() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="billingIntervalDays">Billing Interval (Days)</Label>
-                        <Input
-                          id="billingIntervalDays"
-                          type="number"
-                          min="1"
-                          value={memberForm.billingIntervalDays}
-                          onChange={(e) => setMemberForm({...memberForm, billingIntervalDays: e.target.value})}
+                        <Label htmlFor="planId">Membership Plan</Label>
+                        <Select 
+                          value={memberForm.planId} 
+                          onValueChange={(value) => setMemberForm({...memberForm, planId: value})}
                           required
-                        />
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a plan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {membershipPlans.map((plan) => (
+                              <SelectItem key={plan.id} value={plan.id}>
+                                {plan.name} - {formatCurrency(plan.amount)}/{formatInterval(plan.intervalDays)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -455,6 +648,7 @@ function App() {
             <div className="grid gap-4">
               {members.map((memberData) => {
                 const member = memberData.member;
+                const plan = memberData.plan;
                 const currentCycle = memberData.currentCycle;
                 return (
                   <Card key={member.id}>
@@ -466,10 +660,10 @@ function App() {
                             {member.email} • {member.phone}
                           </div>
                           <div className="text-xs text-gray-500">
-                            Joined: {formatDate(member.joinDate)} • Billing: {member.billingIntervalDays} days
+                            Joined: {formatDate(member.joinDate)} • Plan: {plan?.name || 'Unknown'}
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-right flex flex-col gap-1">
                           {currentCycle ? (
                             <div className="space-y-1">
                               <Badge className={getStatusBadgeColor(currentCycle.status)}>
@@ -482,6 +676,16 @@ function App() {
                           ) : (
                             <Badge className="bg-green-100 text-green-800">All Paid</Badge>
                           )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => {
+                              fetchMemberDetail(member.id);
+                            }}
+                          >
+                            <Eye className="w-3 h-3 mr-1" />
+                            Details
+                          </Button>
                         </div>
                       </div>
                       {member.notes && (
@@ -494,6 +698,72 @@ function App() {
                 );
               })}
             </div>
+
+            {/* Member Detail Modal */}
+            {selectedMember && (
+              <Dialog open={!!selectedMember} onOpenChange={() => setSelectedMember(null)}>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>{selectedMember.member.name} - Member Details</DialogTitle>
+                    <DialogDescription>
+                      Complete member information and billing history
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Contact Information</Label>
+                        <div className="text-sm space-y-1 mt-1">
+                          <div>{selectedMember.member.email}</div>
+                          <div>{selectedMember.member.phone}</div>
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Membership Plan</Label>
+                        <div className="text-sm mt-1">
+                          <div className="font-semibold">{selectedMember.plan.name}</div>
+                          <div>{formatCurrency(selectedMember.plan.amount)} / {formatInterval(selectedMember.plan.intervalDays)}</div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {selectedMember.currentCycle && (
+                      <div>
+                        <Label>Current Billing Cycle</Label>
+                        <div className="mt-1 p-3 bg-gray-50 rounded">
+                          <div className="flex justify-between items-center">
+                            <div>
+                              <div>Due: {formatDate(selectedMember.currentCycle.dueDate)}</div>
+                              <div>Amount: {formatCurrency(selectedMember.currentCycle.amountDue)}</div>
+                            </div>
+                            <Badge className={getStatusBadgeColor(selectedMember.currentCycle.status)}>
+                              {selectedMember.currentCycle.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div>
+                      <Label>Billing History</Label>
+                      <div className="mt-1 space-y-2 max-h-64 overflow-y-auto">
+                        {selectedMember.billingHistory.map((cycle) => (
+                          <div key={cycle.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div className="text-sm">
+                              <div>{formatDate(cycle.startDate)} - {formatDate(cycle.dueDate)}</div>
+                              <div>{formatCurrency(cycle.amountDue)}</div>
+                            </div>
+                            <Badge className={getStatusBadgeColor(cycle.status)}>
+                              {cycle.status}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </TabsContent>
 
           {/* Billing Tab */}
@@ -513,16 +783,114 @@ function App() {
                           {formatCurrency(cycle.amountDue)} • {formatDate(cycle.startDate)} to {formatDate(cycle.dueDate)}
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="flex items-center gap-2">
                         <Badge className={getStatusBadgeColor(cycle.status)}>
                           {cycle.status}
                         </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => fetchBillingCycleDetail(cycle.id)}
+                        >
+                          <Eye className="w-3 h-3 mr-1" />
+                          View
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
+
+            {/* Billing Cycle Detail Modal */}
+            {selectedBillingCycle && (
+              <Dialog open={!!selectedBillingCycle} onOpenChange={() => setSelectedBillingCycle(null)}>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Billing Cycle Details</DialogTitle>
+                    <DialogDescription>
+                      Complete billing cycle information and payment history
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Member</Label>
+                        <div className="text-sm mt-1 font-semibold">
+                          {selectedBillingCycle.member?.name || 'Unknown'}
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Status</Label>
+                        <div className="mt-1">
+                          <Badge className={getStatusBadgeColor(selectedBillingCycle.cycle.status)}>
+                            {selectedBillingCycle.cycle.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <Label>Start Date</Label>
+                        <div className="text-sm mt-1">{formatDate(selectedBillingCycle.cycle.startDate)}</div>
+                      </div>
+                      <div>
+                        <Label>Due Date</Label>
+                        <div className="text-sm mt-1">{formatDate(selectedBillingCycle.cycle.dueDate)}</div>
+                      </div>
+                      <div>
+                        <Label>Amount Due</Label>
+                        <div className="text-sm mt-1 font-semibold">{formatCurrency(selectedBillingCycle.cycle.amountDue)}</div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <Label>Payments ({selectedBillingCycle.payments.length})</Label>
+                        <div className="text-sm">
+                          Total Paid: <span className="font-semibold">{formatCurrency(selectedBillingCycle.totalPaid)}</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {selectedBillingCycle.payments.map((payment) => (
+                          <div key={payment.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <div className="text-sm">
+                              <div className="font-semibold">{formatCurrency(payment.amount)}</div>
+                              <div className="text-gray-600">{formatDate(payment.date)}</div>
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              {payment.method}
+                            </div>
+                          </div>
+                        ))}
+                        {selectedBillingCycle.payments.length === 0 && (
+                          <div className="text-center py-4 text-gray-500 text-sm">
+                            No payments recorded yet
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="pt-4 border-t">
+                      <Button 
+                        className="w-full"
+                        onClick={() => {
+                          setPaymentForm({
+                            ...paymentForm,
+                            billingCycleId: selectedBillingCycle.cycle.id
+                          });
+                          setActiveTab("payments");
+                          setSelectedBillingCycle(null);
+                        }}
+                      >
+                        Add Payment for this Cycle
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </TabsContent>
 
           {/* Payments Tab */}
@@ -612,29 +980,23 @@ function App() {
             </div>
 
             <div className="grid gap-4">
-              {payments.map((payment) => {
-                const cycleInfo = getCycleInfo(payment.billingCycleId);
-                return (
-                  <Card key={payment.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <h3 className="font-semibold">{formatCurrency(payment.amount)}</h3>
-                          <div className="text-sm text-gray-600">
-                            {cycleInfo ? getMemberName(cycleInfo.memberId) : 'Unknown'} • {payment.method}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            Payment Date: {formatDate(payment.date)}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-sm font-medium text-green-600">Recorded</div>
+              {payments.map((payment) => (
+                <Card key={payment.id}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h3 className="font-semibold">{formatCurrency(payment.amount)}</h3>
+                        <div className="text-sm text-gray-600">
+                          {payment.method} • {formatDate(payment.date)}
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                      <div className="text-right">
+                        <div className="text-sm font-medium text-green-600">Recorded</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </TabsContent>
 

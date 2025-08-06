@@ -48,7 +48,7 @@ export default function HumanModel({
         break
       case 'triceps':
         size = [0.2, 0.35, 0.15]
-        position = [-0.45, 1.2, -0.2]  // Left arm, back-facing
+        position = [0.45, 1.2, -0.2]  // Right arm, back-facing
         break
       case 'shoulders':
         size = [0.5, 0.25, 0.3]

@@ -161,6 +161,168 @@
           "equipment": ["leg-press-machine"]
         }
       ]
+    },
+    {
+      "id": "triceps",
+      "name": "Triceps Brachii",
+      "scientificName": "Triceps brachii",
+      "description": "Three-headed muscle on the back of the upper arm, opposite to the biceps.",
+      "origin": "Scapula and posterior humerus",
+      "insertion": "Olecranon process of ulna",
+      "function": "Extension of elbow and shoulder adduction",
+      "position": { "x": -0.8, "y": 1.2, "z": -0.3 },
+      "color": "#96CEB4",
+      "group": "upper",
+      "exercises": [
+        {
+          "id": "tricep-dips",
+          "name": "Tricep Dips",
+          "type": "bodyweight",
+          "difficulty": "beginner",
+          "description": "Bodyweight exercise targeting triceps using parallel bars or chair",
+          "instructions": [
+            "Sit on edge of chair or parallel bars",
+            "Place hands next to thighs, fingers forward",
+            "Lower body by bending elbows to 90 degrees",
+            "Push back up to starting position"
+          ],
+          "tips": [
+            "Keep elbows close to body",
+            "Don't go too deep if you feel shoulder pain",
+            "Use legs for assistance if needed"
+          ],
+          "musclesTargeted": ["triceps", "shoulders"],
+          "equipment": ["chair", "parallel-bars"]
+        },
+        {
+          "id": "overhead-tricep-extension",
+          "name": "Overhead Tricep Extension",
+          "type": "resistance",
+          "difficulty": "intermediate",
+          "description": "Isolation exercise for triceps using dumbbell overhead",
+          "instructions": [
+            "Hold one dumbbell with both hands overhead",
+            "Lower weight behind head by bending elbows",
+            "Keep upper arms stationary",
+            "Extend elbows to return to start"
+          ],
+          "tips": [
+            "Don't let elbows flare out",
+            "Control the weight on the way down",
+            "Keep core tight throughout"
+          ],
+          "musclesTargeted": ["triceps"],
+          "equipment": ["dumbbell"]
+        }
+      ]
+    },
+    {
+      "id": "shoulders",
+      "name": "Deltoids",
+      "scientificName": "Deltoideus",
+      "description": "Triangular muscle covering the shoulder joint with three distinct heads.",
+      "origin": "Clavicle, acromion, and spine of scapula",
+      "insertion": "Deltoid tuberosity of humerus",
+      "function": "Shoulder abduction, flexion, and extension",
+      "position": { "x": 0, "y": 1.8, "z": 0.6 },
+      "color": "#FECA57",
+      "group": "upper",
+      "exercises": [
+        {
+          "id": "shoulder-press",
+          "name": "Shoulder Press",
+          "type": "resistance",
+          "difficulty": "intermediate",
+          "description": "Primary shoulder exercise pressing weight overhead",
+          "instructions": [
+            "Stand with feet shoulder-width apart",
+            "Hold dumbbells at shoulder level",
+            "Press weights straight overhead",
+            "Lower back to shoulder level with control"
+          ],
+          "tips": [
+            "Keep core engaged",
+            "Don't arch your back excessively",
+            "Press in a slight arc, not straight up"
+          ],
+          "musclesTargeted": ["shoulders", "triceps"],
+          "equipment": ["dumbbells", "barbell"]
+        },
+        {
+          "id": "pike-push-ups",
+          "name": "Pike Push-ups",
+          "type": "bodyweight",
+          "difficulty": "intermediate",
+          "description": "Bodyweight exercise targeting shoulders in inverted position",
+          "instructions": [
+            "Start in downward dog position",
+            "Walk feet closer to hands",
+            "Lower head toward ground between hands",
+            "Push back up to starting position"
+          ],
+          "tips": [
+            "Keep legs straight",
+            "Focus weight on your hands",
+            "Build up gradually to full range"
+          ],
+          "musclesTargeted": ["shoulders", "triceps"],
+          "equipment": []
+        }
+      ]
+    },
+    {
+      "id": "latissimus",
+      "name": "Latissimus Dorsi",
+      "scientificName": "Latissimus dorsi",
+      "description": "Large, flat muscle on the back that stretches to the sides, behind the arm.",
+      "origin": "Lower thoracic, lumbar vertebrae, and iliac crest",
+      "insertion": "Bicipital groove of humerus",
+      "function": "Adduction, extension, and internal rotation of arm",
+      "position": { "x": 0, "y": 1.0, "z": -0.8 },
+      "color": "#ff7675",
+      "group": "upper",
+      "exercises": [
+        {
+          "id": "pull-ups",
+          "name": "Pull-ups",
+          "type": "bodyweight",
+          "difficulty": "intermediate",
+          "description": "Classic pulling exercise with overhand grip",
+          "instructions": [
+            "Hang from pull-up bar with overhand grip",
+            "Pull body up until chin clears bar",
+            "Lower with control to full arm extension",
+            "Repeat for desired reps"
+          ],
+          "tips": [
+            "Engage lats by pulling elbows down",
+            "Avoid swinging or kipping",
+            "Use negatives if you can't do full pull-ups"
+          ],
+          "musclesTargeted": ["latissimus", "biceps", "rhomboids"],
+          "equipment": ["pull-up-bar"]
+        },
+        {
+          "id": "lat-pulldown",
+          "name": "Lat Pulldown",
+          "type": "resistance",
+          "difficulty": "beginner",
+          "description": "Machine exercise for developing lat strength",
+          "instructions": [
+            "Sit at lat pulldown machine",
+            "Grip bar wider than shoulder-width",
+            "Pull bar down to upper chest",
+            "Return to start with control"
+          ],
+          "tips": [
+            "Lean slightly back",
+            "Pull with your back, not arms",
+            "Squeeze shoulder blades together"
+          ],
+          "musclesTargeted": ["latissimus", "biceps", "rhomboids"],
+          "equipment": ["lat-pulldown-machine"]
+        }
+      ]
     }
   ]
 }

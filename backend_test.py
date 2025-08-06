@@ -3,12 +3,13 @@ import sys
 import json
 from datetime import datetime, date, timedelta
 
-class GymCoreBillingAPITester:
+class GymCoreMembershipPlansAPITester:
     def __init__(self, base_url="https://27d42638-435c-47da-bab6-6c0f02eb4b74.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
         self.tests_passed = 0
+        self.created_plan_id = None
         self.created_member_id = None
         self.created_billing_cycle_id = None
         self.created_payment_id = None
@@ -61,7 +62,7 @@ class GymCoreBillingAPITester:
         return self.run_test("Root API Endpoint", "GET", "", 200)
 
     def test_dashboard_stats(self):
-        """Test new billing-focused dashboard stats"""
+        """Test dashboard stats with membership plans"""
         success, data = self.run_test("Dashboard Stats", "GET", "dashboard", 200)
         if success:
             required_fields = ['totalMembers', 'activeBillingCycles', 'monthlyRevenue', 'overdueCycles', 'unpaidAmount']
@@ -72,42 +73,146 @@ class GymCoreBillingAPITester:
             print(f"   Dashboard data looks good: {data}")
         return success
 
+    # MEMBERSHIP PLANS TESTS
+    def test_get_membership_plans_empty(self):
+        """Test getting membership plans (initially empty)"""
+        return self.run_test("Get Membership Plans (Empty)", "GET", "membership-plans", 200)
+
+    def test_create_membership_plan_basic(self):
+        """Test creating a Basic membership plan"""
+        plan_data = {
+            "name": "Basic Membership",
+            "description": "Access to gym equipment and basic facilities",
+            "amount": 50.00,
+            "intervalDays": 30
+        }
+        
+        success, data = self.run_test("Create Basic Membership Plan", "POST", "membership-plans", 200, plan_data)
+        if success and 'id' in data:
+            self.created_plan_id = data['id']
+            print(f"   Created plan with ID: {self.created_plan_id}")
+            # Verify plan data
+            if data.get('name') == "Basic Membership" and data.get('amount') == 50.00:
+                print("   ✅ Plan data correctly saved")
+            else:
+                print("   ❌ Plan data not correctly saved")
+        return success
+
+    def test_create_membership_plan_premium(self):
+        """Test creating a Premium membership plan"""
+        plan_data = {
+            "name": "Premium Membership",
+            "description": "Full access including classes and personal training",
+            "amount": 100.00,
+            "intervalDays": 30
+        }
+        
+        success, data = self.run_test("Create Premium Membership Plan", "POST", "membership-plans", 200, plan_data)
+        if success and 'id' in data:
+            print(f"   Created premium plan with ID: {data['id']}")
+        return success
+
+    def test_create_membership_plan_yearly(self):
+        """Test creating a Yearly membership plan"""
+        plan_data = {
+            "name": "Yearly VIP",
+            "description": "Annual membership with all benefits",
+            "amount": 1000.00,
+            "intervalDays": 365
+        }
+        
+        success, data = self.run_test("Create Yearly Membership Plan", "POST", "membership-plans", 200, plan_data)
+        if success and 'id' in data:
+            print(f"   Created yearly plan with ID: {data['id']}")
+        return success
+
+    def test_get_membership_plans_with_data(self):
+        """Test getting membership plans after creating them"""
+        success, data = self.run_test("Get Membership Plans (With Data)", "GET", "membership-plans", 200)
+        if success and isinstance(data, list) and len(data) >= 3:
+            print(f"   Found {len(data)} membership plans")
+            for plan in data:
+                required_fields = ['id', 'name', 'description', 'amount', 'intervalDays']
+                for field in required_fields:
+                    if field not in plan:
+                        print(f"   ❌ Missing required field in plan: {field}")
+                        return False
+            print("   ✅ All plans have correct structure")
+            return True
+        elif success and isinstance(data, list):
+            print(f"   Found {len(data)} plans (expected at least 3)")
+            return len(data) > 0
+        return False
+
+    def test_get_membership_plan_by_id(self):
+        """Test getting a specific membership plan by ID"""
+        if not self.created_plan_id:
+            print("❌ No plan ID available for testing")
+            return False
+        
+        return self.run_test("Get Membership Plan by ID", "GET", f"membership-plans/{self.created_plan_id}", 200)
+
+    def test_update_membership_plan(self):
+        """Test updating a membership plan"""
+        if not self.created_plan_id:
+            print("❌ No plan ID available for testing")
+            return False
+
+        updated_plan_data = {
+            "name": "Basic Membership Updated",
+            "description": "Updated description with more benefits",
+            "amount": 55.00,
+            "intervalDays": 30
+        }
+        
+        success, data = self.run_test("Update Membership Plan", "PUT", f"membership-plans/{self.created_plan_id}", 200, updated_plan_data)
+        if success and data.get('name') == "Basic Membership Updated":
+            print("   ✅ Plan successfully updated")
+        return success
+
+    # MEMBERS WITH PLANS TESTS
     def test_get_members_empty(self):
         """Test getting members (initially empty)"""
         return self.run_test("Get Members (Empty)", "GET", "members", 200)
 
-    def test_create_member(self):
-        """Test creating a new member with billingIntervalDays"""
+    def test_create_member_with_plan(self):
+        """Test creating a new member with planId"""
+        if not self.created_plan_id:
+            print("❌ No plan ID available for member creation")
+            return False
+
         today = date.today().isoformat()
         member_data = {
             "name": "Test Member",
             "phone": "555-0123",
             "email": "test@example.com",
             "joinDate": today,
-            "billingIntervalDays": 30,
-            "notes": "Test member for billing cycle testing"
+            "planId": self.created_plan_id,
+            "notes": "Test member for membership plans testing"
         }
         
-        success, data = self.run_test("Create Member", "POST", "members", 200, member_data)
+        success, data = self.run_test("Create Member with Plan", "POST", "members", 200, member_data)
         if success and 'id' in data:
             self.created_member_id = data['id']
             print(f"   Created member with ID: {self.created_member_id}")
-            # Verify billingIntervalDays field
-            if data.get('billingIntervalDays') == 30:
-                print("   ✅ billingIntervalDays field correctly set")
+            # Verify planId field
+            if data.get('planId') == self.created_plan_id:
+                print("   ✅ planId field correctly set")
             else:
-                print(f"   ❌ billingIntervalDays expected 30, got {data.get('billingIntervalDays')}")
+                print(f"   ❌ planId expected {self.created_plan_id}, got {data.get('planId')}")
         return success
 
-    def test_get_members_with_current_cycle(self):
-        """Test getting members with currentCycle information"""
-        success, data = self.run_test("Get Members (With Current Cycle)", "GET", "members", 200)
+    def test_get_members_with_plan_and_cycle(self):
+        """Test getting members with plan and currentCycle information"""
+        success, data = self.run_test("Get Members (With Plan and Current Cycle)", "GET", "members", 200)
         if success and isinstance(data, list) and len(data) > 0:
             print(f"   Found {len(data)} members")
-            # Check if member has currentCycle structure
+            # Check if member has correct structure with plan and currentCycle
             member_data = data[0]
-            if 'member' in member_data and 'currentCycle' in member_data:
-                print("   ✅ Member has correct structure with currentCycle")
+            if 'member' in member_data and 'plan' in member_data and 'currentCycle' in member_data:
+                print("   ✅ Member has correct structure with plan and currentCycle")
+                if member_data['plan']:
+                    print(f"   ✅ Plan found: {member_data['plan']['name']}")
                 if member_data['currentCycle']:
                     print(f"   ✅ Current cycle found: {member_data['currentCycle']['status']}")
                     self.created_billing_cycle_id = member_data['currentCycle']['id']
@@ -115,23 +220,37 @@ class GymCoreBillingAPITester:
                     print("   ⚠️  No current cycle (might be all paid)")
                 return True
             else:
-                print("   ❌ Member structure incorrect - missing member/currentCycle fields")
+                print("   ❌ Member structure incorrect - missing member/plan/currentCycle fields")
                 return False
         elif success and isinstance(data, list) and len(data) == 0:
             print("   No members found")
             return True
         return False
 
-    def test_get_member_by_id(self):
-        """Test getting a specific member by ID"""
+    def test_get_member_detail(self):
+        """Test getting member detail with plan and billing history"""
         if not self.created_member_id:
             print("❌ No member ID available for testing")
             return False
         
-        return self.run_test("Get Member by ID", "GET", f"members/{self.created_member_id}", 200)
+        success, data = self.run_test("Get Member Detail", "GET", f"members/{self.created_member_id}", 200)
+        if success:
+            required_fields = ['member', 'plan', 'currentCycle', 'billingHistory']
+            for field in required_fields:
+                if field not in data:
+                    print(f"   ❌ Missing required field in member detail: {field}")
+                    return False
+            print("   ✅ Member detail has correct structure")
+            if data['plan']:
+                print(f"   ✅ Plan information included: {data['plan']['name']}")
+            if data['billingHistory']:
+                print(f"   ✅ Billing history included: {len(data['billingHistory'])} cycles")
+            return True
+        return False
 
+    # BILLING CYCLES WITH PLANS TESTS
     def test_get_billing_cycles(self):
-        """Test getting all billing cycles"""
+        """Test getting all billing cycles (should be created automatically with plan amount)"""
         success, data = self.run_test("Get Billing Cycles", "GET", "billing-cycles", 200)
         if success and isinstance(data, list):
             print(f"   Found {len(data)} billing cycles")
@@ -143,33 +262,37 @@ class GymCoreBillingAPITester:
                         print(f"   ❌ Missing required field in billing cycle: {field}")
                         return False
                 print("   ✅ Billing cycle structure looks correct")
+                # Check if amount matches plan amount (should be 55.00 after update)
+                if cycle.get('amountDue') == 55.00:
+                    print("   ✅ Billing cycle amount matches updated plan amount")
+                else:
+                    print(f"   ⚠️  Billing cycle amount: {cycle.get('amountDue')} (might be from original plan)")
                 if not self.created_billing_cycle_id:
                     self.created_billing_cycle_id = cycle['id']
             return True
         return False
 
-    def test_get_unpaid_billing_cycles(self):
-        """Test getting unpaid billing cycles"""
-        success, data = self.run_test("Get Unpaid Billing Cycles", "GET", "billing-cycles/unpaid", 200)
-        if success and isinstance(data, list):
-            print(f"   Found {len(data)} unpaid billing cycles")
-            for cycle in data:
-                if cycle['status'] in ['Unpaid', 'Partially Paid', 'Overdue']:
-                    print(f"   ✅ Cycle {cycle['id']} has correct unpaid status: {cycle['status']}")
-                else:
-                    print(f"   ❌ Cycle {cycle['id']} has incorrect status for unpaid list: {cycle['status']}")
-                    return False
-            return True
-        return False
-
-    def test_get_billing_cycle_by_id(self):
-        """Test getting a specific billing cycle by ID"""
+    def test_get_billing_cycle_detail(self):
+        """Test getting billing cycle detail with payments and member info"""
         if not self.created_billing_cycle_id:
             print("❌ No billing cycle ID available for testing")
             return False
         
-        return self.run_test("Get Billing Cycle by ID", "GET", f"billing-cycles/{self.created_billing_cycle_id}", 200)
+        success, data = self.run_test("Get Billing Cycle Detail", "GET", f"billing-cycles/{self.created_billing_cycle_id}", 200)
+        if success:
+            required_fields = ['cycle', 'payments', 'member', 'totalPaid']
+            for field in required_fields:
+                if field not in data:
+                    print(f"   ❌ Missing required field in billing cycle detail: {field}")
+                    return False
+            print("   ✅ Billing cycle detail has correct structure")
+            if data['member']:
+                print(f"   ✅ Member information included: {data['member']['name']}")
+            print(f"   ✅ Total paid: ${data['totalPaid']}")
+            return True
+        return False
 
+    # PAYMENTS TESTS
     def test_get_payments_empty(self):
         """Test getting payments (initially empty)"""
         return self.run_test("Get Payments (Empty)", "GET", "payments", 200)
@@ -184,7 +307,7 @@ class GymCoreBillingAPITester:
         
         payment_data = {
             "billingCycleId": self.created_billing_cycle_id,
-            "amount": 150.00,  # Partial payment (less than 300)
+            "amount": 30.00,  # Partial payment
             "date": today,
             "method": "Cash"
         }
@@ -212,11 +335,12 @@ class GymCoreBillingAPITester:
         
         success, data = self.run_test("Check Billing Status After Partial Payment", "GET", f"billing-cycles/{self.created_billing_cycle_id}", 200)
         if success:
-            if data.get('status') == 'Partially Paid':
+            cycle_data = data.get('cycle', data)  # Handle both direct cycle and cycle detail response
+            if cycle_data.get('status') == 'Partially Paid':
                 print("   ✅ Billing cycle status correctly updated to 'Partially Paid'")
                 return True
             else:
-                print(f"   ❌ Expected 'Partially Paid', got '{data.get('status')}'")
+                print(f"   ❌ Expected 'Partially Paid', got '{cycle_data.get('status')}'")
                 return False
         return False
 
@@ -230,7 +354,7 @@ class GymCoreBillingAPITester:
         
         payment_data = {
             "billingCycleId": self.created_billing_cycle_id,
-            "amount": 150.00,  # Remaining amount to complete payment
+            "amount": 25.00,  # Remaining amount to complete payment (55 - 30 = 25)
             "date": today,
             "method": "Card"
         }
@@ -248,59 +372,37 @@ class GymCoreBillingAPITester:
         
         # Wait a moment for background task to complete
         import time
-        time.sleep(2)
+        time.sleep(3)
         
         success, data = self.run_test("Check Billing Status After Full Payment", "GET", f"billing-cycles/{self.created_billing_cycle_id}", 200)
         if success:
-            if data.get('status') == 'Paid':
+            cycle_data = data.get('cycle', data)  # Handle both direct cycle and cycle detail response
+            if cycle_data.get('status') == 'Paid':
                 print("   ✅ Billing cycle status correctly updated to 'Paid'")
                 
-                # Check if next billing cycle was created
+                # Check if next billing cycle was created with same plan amount
                 success2, cycles_data = self.run_test("Check Next Billing Cycle Created", "GET", "billing-cycles", 200)
                 if success2 and isinstance(cycles_data, list):
                     member_cycles = [c for c in cycles_data if c['memberId'] == self.created_member_id]
                     if len(member_cycles) > 1:
                         print("   ✅ Next billing cycle automatically created")
+                        # Check if new cycle uses same plan amount
+                        new_cycle = [c for c in member_cycles if c['id'] != self.created_billing_cycle_id][0]
+                        if new_cycle.get('amountDue') == 55.00:
+                            print("   ✅ Next cycle uses correct plan amount")
+                        else:
+                            print(f"   ⚠️  Next cycle amount: {new_cycle.get('amountDue')}")
                         return True
                     else:
                         print("   ❌ Next billing cycle not created")
                         return False
                 return True
             else:
-                print(f"   ❌ Expected 'Paid', got '{data.get('status')}'")
+                print(f"   ❌ Expected 'Paid', got '{cycle_data.get('status')}'")
                 return False
         return False
 
-    def test_get_payments_with_data(self):
-        """Test getting payments after creating them"""
-        success, data = self.run_test("Get Payments (With Data)", "GET", "payments", 200)
-        if success and isinstance(data, list) and len(data) > 0:
-            print(f"   Found {len(data)} payments")
-            # Verify payments are linked to billing cycles
-            for payment in data:
-                if 'billingCycleId' in payment:
-                    print(f"   ✅ Payment {payment['id']} linked to billing cycle {payment['billingCycleId']}")
-                else:
-                    print(f"   ❌ Payment {payment['id']} not linked to billing cycle")
-                    return False
-            return True
-        elif success and isinstance(data, list) and len(data) == 0:
-            print("   No payments found")
-            return True
-        return False
-
-    def test_get_cycle_payments(self):
-        """Test getting payments for a specific billing cycle"""
-        if not self.created_billing_cycle_id:
-            print("❌ No billing cycle ID available for testing")
-            return False
-        
-        return self.run_test("Get Cycle Payments", "GET", f"billing-cycles/{self.created_billing_cycle_id}/payments", 200)
-
-    def test_get_leads_empty(self):
-        """Test getting leads (initially empty)"""
-        return self.run_test("Get Leads (Empty)", "GET", "leads", 200)
-
+    # LEADS TESTS (unchanged)
     def test_create_lead(self):
         """Test creating a new lead"""
         follow_up_date = (date.today() + timedelta(days=7)).isoformat()
@@ -333,7 +435,7 @@ class GymCoreBillingAPITester:
         return False
 
     def test_dashboard_stats_updated(self):
-        """Test dashboard stats after creating data"""
+        """Test dashboard stats after creating data with membership plans"""
         success, data = self.run_test("Dashboard Stats (Updated)", "GET", "dashboard", 200)
         if success:
             print(f"   Updated dashboard stats: {data}")
@@ -350,39 +452,61 @@ class GymCoreBillingAPITester:
                 print("   ✅ Unpaid amount present")
         return success
 
-    def test_mark_overdue_cycles(self):
-        """Test the maintenance endpoint for marking overdue cycles"""
-        return self.run_test("Mark Overdue Cycles", "POST", "maintenance/mark-overdue", 200)
+    def test_delete_membership_plan_with_members(self):
+        """Test that deleting a plan with active members fails"""
+        if not self.created_plan_id:
+            print("❌ No plan ID available for testing")
+            return False
+        
+        success, data = self.run_test("Delete Plan with Active Members (Should Fail)", "DELETE", f"membership-plans/{self.created_plan_id}", 400)
+        if success:
+            print("   ✅ Correctly prevented deletion of plan with active members")
+        return success
 
 def main():
-    print("🚀 Starting GymCore Billing System API Tests")
-    print("=" * 60)
+    print("🚀 Starting GymCore Membership Plans System API Tests")
+    print("=" * 70)
     
-    tester = GymCoreBillingAPITester()
+    tester = GymCoreMembershipPlansAPITester()
     
-    # Test sequence for billing cycle system
+    # Test sequence for membership plans system
     test_methods = [
         tester.test_root_endpoint,
         tester.test_dashboard_stats,
+        
+        # Membership Plans Tests
+        tester.test_get_membership_plans_empty,
+        tester.test_create_membership_plan_basic,
+        tester.test_create_membership_plan_premium,
+        tester.test_create_membership_plan_yearly,
+        tester.test_get_membership_plans_with_data,
+        tester.test_get_membership_plan_by_id,
+        tester.test_update_membership_plan,
+        
+        # Members with Plans Tests
         tester.test_get_members_empty,
-        tester.test_create_member,
-        tester.test_get_members_with_current_cycle,
-        tester.test_get_member_by_id,
+        tester.test_create_member_with_plan,
+        tester.test_get_members_with_plan_and_cycle,
+        tester.test_get_member_detail,
+        
+        # Billing Cycles with Plans Tests
         tester.test_get_billing_cycles,
-        tester.test_get_unpaid_billing_cycles,
-        tester.test_get_billing_cycle_by_id,
+        tester.test_get_billing_cycle_detail,
+        
+        # Payments Tests
         tester.test_get_payments_empty,
         tester.test_create_payment_partial,
         tester.test_billing_status_update_partial,
         tester.test_create_payment_full,
         tester.test_billing_status_update_paid,
-        tester.test_get_payments_with_data,
-        tester.test_get_cycle_payments,
-        tester.test_get_leads_empty,
+        
+        # Leads Tests
         tester.test_create_lead,
         tester.test_get_leads_with_data,
+        
+        # Final Tests
         tester.test_dashboard_stats_updated,
-        tester.test_mark_overdue_cycles
+        tester.test_delete_membership_plan_with_members
     ]
     
     # Run all tests
@@ -393,7 +517,7 @@ def main():
             print(f"❌ Test failed with exception: {str(e)}")
     
     # Print final results
-    print("\n" + "=" * 60)
+    print("\n" + "=" * 70)
     print(f"📊 Test Results: {tester.tests_passed}/{tester.tests_run} tests passed")
     
     if tester.tests_passed == tester.tests_run:

@@ -31,6 +31,7 @@ function App() {
   const [leads, setLeads] = useState([]);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isLoading, setIsLoading] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedBillingCycle, setSelectedBillingCycle] = useState(null);
 

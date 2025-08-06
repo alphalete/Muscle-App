@@ -71,8 +71,10 @@ export default function MuscleModal({ muscle, onClose }: MuscleModalProps) {
         </div>
 
         {/* Modal Content */}
-        <div className="flex h-[calc(90vh-120px)]">
-          <MusclePanel muscle={muscle} onClose={onClose} />
+        <div className="h-[calc(90vh-120px)] overflow-hidden">
+          <div className="w-full h-full">
+            <MusclePanel muscle={muscle} onClose={onClose} />
+          </div>
         </div>
       </div>
     </div>

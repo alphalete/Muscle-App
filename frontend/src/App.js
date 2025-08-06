@@ -174,6 +174,53 @@ function App() {
     setIsLoading(false);
   };
 
+  // Update membership plan
+  const handleUpdatePlan = async (e) => {
+    e.preventDefault();
+    if (!editingPlan) return;
+    setIsLoading(true);
+    try {
+      await axios.put(`${API}/membership-plans/${editingPlan.id}`, {
+        ...planForm,
+        amount: parseFloat(planForm.amount),
+        intervalDays: parseInt(planForm.intervalDays)
+      });
+      setPlanForm({
+        name: "",
+        description: "",
+        amount: "",
+        intervalDays: 30
+      });
+      setEditingPlan(null);
+      await fetchMembershipPlans();
+    } catch (error) {
+      console.error('Error updating plan:', error);
+    }
+    setIsLoading(false);
+  };
+
+  // Start editing a plan
+  const startEditingPlan = (plan) => {
+    setEditingPlan(plan);
+    setPlanForm({
+      name: plan.name,
+      description: plan.description,
+      amount: plan.amount.toString(),
+      intervalDays: plan.intervalDays
+    });
+  };
+
+  // Cancel editing
+  const cancelEditingPlan = () => {
+    setEditingPlan(null);
+    setPlanForm({
+      name: "",
+      description: "",
+      amount: "",
+      intervalDays: 30
+    });
+  };
+
   // Create member
   const handleCreateMember = async (e) => {
     e.preventDefault();

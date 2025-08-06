@@ -35,6 +35,8 @@ function App() {
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedBillingCycle, setSelectedBillingCycle] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
+  const [deletingMember, setDeletingMember] = useState(null);
+  const [deletingPlan, setDeletingPlan] = useState(null);
 
   // Form states
   const [memberForm, setMemberForm] = useState({

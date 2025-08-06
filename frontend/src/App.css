@@ -73,8 +73,11 @@
 }
 
 /* Focus styles */
-.focus-ring {
-  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2;
+.focus-ring:focus-visible {
+  outline: none;
+  ring: 2px;
+  ring-color: #3b82f6;
+  ring-offset: 2px;
 }
 
 /* Badge animations */

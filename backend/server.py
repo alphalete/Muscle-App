@@ -546,9 +546,15 @@ async def get_billing_cycle_detail(cycle_id: str):
         
         cycle = BillingCycle(**cycle_data)
         
-        # Get member
+        # Get member with error handling
         member_data = await db.members.find_one({"id": cycle.memberId})
-        member = Member(**member_data) if member_data else None
+        member = None
+        if member_data:
+            try:
+                member = Member(**member_data)
+            except Exception as member_error:
+                logger.warning(f"Error processing member {cycle.memberId}: {member_error}")
+                member = None
         
         # Get payments for this cycle
         payments = []

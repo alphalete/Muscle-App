@@ -100,29 +100,15 @@ export default function MusclePanel({ muscle, onClose }: MusclePanelProps) {
   }
 
   return (
-    <div className="w-96 bg-black/80 backdrop-blur-sm border-l border-white/20 flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-white/20">
-        <div>
-          <h2 className="text-xl font-bold text-white">{muscle.name}</h2>
-          <p className="text-white/60 text-sm italic">{muscle.scientificName}</p>
-        </div>
-        <button
-          onClick={onClose}
-          className="p-2 hover:bg-white/10 rounded-full transition-colors"
-        >
-          <X className="h-5 w-5 text-white" />
-        </button>
-      </div>
-
+    <div className="w-full bg-transparent flex flex-col h-full">
       {/* Tabs */}
-      <div className="flex border-b border-white/20">
+      <div className="flex border-b border-white/20 bg-black/40">
         <button
           onClick={() => setActiveTab('info')}
           className={`flex-1 py-3 px-4 text-sm font-medium transition-colors ${
             activeTab === 'info' 
-              ? 'text-white border-b-2 border-blue-400' 
-              : 'text-white/60 hover:text-white'
+              ? 'text-white border-b-2 border-blue-400 bg-white/5' 
+              : 'text-white/60 hover:text-white hover:bg-white/5'
           }`}
         >
           Information
@@ -131,8 +117,8 @@ export default function MusclePanel({ muscle, onClose }: MusclePanelProps) {
           onClick={() => setActiveTab('exercises')}
           className={`flex-1 py-3 px-4 text-sm font-medium transition-colors ${
             activeTab === 'exercises' 
-              ? 'text-white border-b-2 border-blue-400' 
-              : 'text-white/60 hover:text-white'
+              ? 'text-white border-b-2 border-blue-400 bg-white/5' 
+              : 'text-white/60 hover:text-white hover:bg-white/5'
           }`}
         >
           Exercises ({muscle.exercises.length})
@@ -140,52 +126,58 @@ export default function MusclePanel({ muscle, onClose }: MusclePanelProps) {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-6">
         {activeTab === 'info' ? (
-          <div className="space-y-4">
+          <div className="space-y-6 max-w-2xl">
             <div>
-              <h3 className="font-semibold text-white mb-2">Description</h3>
-              <p className="text-white/80 text-sm">{muscle.description}</p>
+              <h3 className="font-semibold text-white mb-3 text-lg">Description</h3>
+              <p className="text-white/80">{muscle.description}</p>
             </div>
             
             <div>
-              <h3 className="font-semibold text-white mb-2">Function</h3>
-              <p className="text-white/80 text-sm">{muscle.function}</p>
+              <h3 className="font-semibold text-white mb-3 text-lg">Function</h3>
+              <p className="text-white/80">{muscle.function}</p>
             </div>
             
-            <div>
-              <h3 className="font-semibold text-white mb-2">Origin</h3>
-              <p className="text-white/80 text-sm">{muscle.origin}</p>
-            </div>
-            
-            <div>
-              <h3 className="font-semibold text-white mb-2">Insertion</h3>
-              <p className="text-white/80 text-sm">{muscle.insertion}</p>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <h3 className="font-semibold text-white mb-3 text-lg">Origin</h3>
+                <p className="text-white/80">{muscle.origin}</p>
+              </div>
+              
+              <div>
+                <h3 className="font-semibold text-white mb-3 text-lg">Insertion</h3>
+                <p className="text-white/80">{muscle.insertion}</p>
+              </div>
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-8">
             {bodyweightExercises.length > 0 && (
               <div>
-                <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
-                  <User className="h-4 w-4 text-blue-400" />
+                <h3 className="font-semibold text-white mb-4 flex items-center gap-2 text-xl">
+                  <User className="h-5 w-5 text-blue-400" />
                   Bodyweight Exercises ({bodyweightExercises.length})
                 </h3>
-                {bodyweightExercises.map(exercise => (
-                  <ExerciseCard key={exercise.id} exercise={exercise} />
-                ))}
+                <div className="grid gap-4">
+                  {bodyweightExercises.map(exercise => (
+                    <ExerciseCard key={exercise.id} exercise={exercise} />
+                  ))}
+                </div>
               </div>
             )}
             
             {resistanceExercises.length > 0 && (
               <div>
-                <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
-                  <Dumbbell className="h-4 w-4 text-orange-400" />
+                <h3 className="font-semibold text-white mb-4 flex items-center gap-2 text-xl">
+                  <Dumbbell className="h-5 w-5 text-orange-400" />
                   Resistance Exercises ({resistanceExercises.length})
                 </h3>
-                {resistanceExercises.map(exercise => (
-                  <ExerciseCard key={exercise.id} exercise={exercise} />
-                ))}
+                <div className="grid gap-4">
+                  {resistanceExercises.map(exercise => (
+                    <ExerciseCard key={exercise.id} exercise={exercise} />
+                  ))}
+                </div>
               </div>
             )}
           </div>

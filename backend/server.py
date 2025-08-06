@@ -429,27 +429,36 @@ async def get_members():
         result = []
         
         async for member_data in members_cursor:
-            member = Member(**member_data)
-            
-            # Get member's plan
-            plan = await db.membership_plans.find_one({"id": member.planId})
-            plan_obj = MembershipPlan(**plan) if plan else None
-            
-            # Get current billing cycle
-            current_cycle = await db.billing_cycles.find_one({
-                "memberId": member.id,
-                "status": {"$ne": BillingStatus.PAID}
-            }, sort=[("dueDate", 1)])
-            
-            cycle_obj = None
-            if current_cycle:
-                cycle_obj = BillingCycle(**current_cycle)
-            
-            result.append(MemberWithPlanAndCycle(
-                member=member, 
-                plan=plan_obj, 
-                currentCycle=cycle_obj
-            ))
+            try:
+                member = Member(**member_data)
+                
+                # Get member's plan with error handling
+                plan = await db.membership_plans.find_one({"id": member.planId})
+                plan_obj = None
+                if plan:
+                    plan_obj = MembershipPlan(**plan)
+                else:
+                    # Create a default plan reference for members without valid plans
+                    logger.warning(f"Member {member.id} has invalid planId: {member.planId}")
+                
+                # Get current billing cycle
+                current_cycle = await db.billing_cycles.find_one({
+                    "memberId": member.id,
+                    "status": {"$ne": BillingStatus.PAID}
+                }, sort=[("dueDate", 1)])
+                
+                cycle_obj = None
+                if current_cycle:
+                    cycle_obj = BillingCycle(**current_cycle)
+                
+                result.append(MemberWithPlanAndCycle(
+                    member=member, 
+                    plan=plan_obj, 
+                    currentCycle=cycle_obj
+                ))
+            except Exception as member_error:
+                logger.error(f"Error processing member {member_data.get('id', 'unknown')}: {member_error}")
+                continue
         
         return result
     except Exception as e:

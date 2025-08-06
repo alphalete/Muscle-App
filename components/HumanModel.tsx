@@ -126,15 +126,15 @@ export default function HumanModel({
         <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
       </Sphere>
       
-      {/* Arms */}
-      <Box args={[0.2, 0.8, 0.2]} position={[0.6, 1.2, 0]}>
+      {/* Arms - Mirrored for both sides */}
+      <Box args={[0.2, 0.8, 0.2]} position={[0.5, 1.2, 0]}>
         <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
       </Box>
-      <Box args={[0.2, 0.8, 0.2]} position={[-0.6, 1.2, 0]}>
+      <Box args={[0.2, 0.8, 0.2]} position={[-0.5, 1.2, 0]}>
         <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
       </Box>
       
-      {/* Legs */}
+      {/* Legs - Mirrored for both sides */}
       <Box args={[0.25, 1.2, 0.25]} position={[0.2, -0.2, 0]}>
         <meshStandardMaterial color="#2a2a2a" transparent opacity={0.1} />
       </Box>

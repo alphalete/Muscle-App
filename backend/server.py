@@ -430,6 +430,17 @@ async def get_members():
         
         async for member_data in members_cursor:
             try:
+                # Handle legacy members without planId
+                if 'planId' not in member_data:
+                    logger.warning(f"Legacy member {member_data.get('id', 'unknown')} missing planId, assigning default plan")
+                    # Assign default legacy plan
+                    member_data['planId'] = "266e585d-010f-4349-ad78-22f138656141"
+                    # Update the member in database
+                    await db.members.update_one(
+                        {"id": member_data['id']},
+                        {"$set": {"planId": "266e585d-010f-4349-ad78-22f138656141"}}
+                    )
+                
                 member = Member(**member_data)
                 
                 # Get member's plan with error handling

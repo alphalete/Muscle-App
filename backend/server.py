@@ -165,7 +165,9 @@ async def create_member(member: MemberCreate):
         member_dict = member.dict()
         member_dict['joinDate'] = member_dict['joinDate'].isoformat()
         member_obj = Member(**member_dict)
+        # Convert the member object to dict and ensure dates are strings for MongoDB
         member_data = member_obj.dict()
+        member_data['joinDate'] = member_dict['joinDate']  # Use the ISO string
         await db.members.insert_one(member_data)
         return member_obj
     except Exception as e:

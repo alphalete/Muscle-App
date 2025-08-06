@@ -585,7 +585,11 @@ function App() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <Button variant="outline" size="sm">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => startEditingPlan(plan)}
+                        >
                           Edit
                         </Button>
                       </div>

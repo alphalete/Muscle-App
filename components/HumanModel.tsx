@@ -165,7 +165,8 @@ export default function HumanModel({
           opacity = 0.3
         }
 
-        return (
+        const muscles = [
+          // Primary muscle
           <Box
             key={`${item.muscle.id}-${index}`}
             args={item.size}
@@ -183,7 +184,67 @@ export default function HumanModel({
               emissiveIntensity={isSelected ? 0.3 : isHovered ? 0.1 : 0}
             />
           </Box>
-        )
+        ]
+
+        // Add mirrored muscle for arms (biceps, triceps)
+        if (item.muscle.id === 'biceps' || item.muscle.id === 'triceps') {
+          const mirroredPosition: [number, number, number] = [
+            -item.position[0], // Mirror X position
+            item.position[1],
+            item.position[2]
+          ]
+          
+          muscles.push(
+            <Box
+              key={`${item.muscle.id}-mirrored-${index}`}
+              args={item.size}
+              position={mirroredPosition}
+              scale={scale}
+              onPointerDown={(e) => handlePointerDown(e, item.muscle)}
+              onPointerOver={(e) => handlePointerOver(e, item.muscle.id)}
+              onPointerOut={handlePointerOut}
+            >
+              <meshStandardMaterial 
+                color={item.color}
+                transparent
+                opacity={opacity}
+                emissive={isSelected || isHovered ? item.color : '#000000'}
+                emissiveIntensity={isSelected ? 0.3 : isHovered ? 0.1 : 0}
+              />
+            </Box>
+          )
+        }
+
+        // Add mirrored muscle for legs (quadriceps)  
+        if (item.muscle.id === 'quadriceps') {
+          const mirroredPosition: [number, number, number] = [
+            -item.position[0], // Mirror X position
+            item.position[1],
+            item.position[2]
+          ]
+          
+          muscles.push(
+            <Box
+              key={`${item.muscle.id}-mirrored-${index}`}
+              args={item.size}
+              position={mirroredPosition}
+              scale={scale}
+              onPointerDown={(e) => handlePointerDown(e, item.muscle)}
+              onPointerOver={(e) => handlePointerOver(e, item.muscle.id)}
+              onPointerOut={handlePointerOut}
+            >
+              <meshStandardMaterial 
+                color={item.color}
+                transparent
+                opacity={opacity}
+                emissive={isSelected || isHovered ? item.color : '#000000'}
+                emissiveIntensity={isSelected ? 0.3 : isHovered ? 0.1 : 0}
+              />
+            </Box>
+          )
+        }
+
+        return muscles
       })}
     </group>
   )

@@ -1,0 +1,166 @@
+{
+  "muscles": [
+    {
+      "id": "biceps",
+      "name": "Biceps Brachii",
+      "scientificName": "Biceps brachii",
+      "description": "A two-headed muscle located on the upper arm between the shoulder and elbow.",
+      "origin": "Coracoid process and supraglenoid tubercle of scapula",
+      "insertion": "Radial tuberosity and bicipital aponeurosis",
+      "function": "Flexion and supination of forearm, weak shoulder flexion",
+      "position": { "x": 0.8, "y": 1.2, "z": 0.3 },
+      "color": "#ff6b6b",
+      "group": "upper",
+      "exercises": [
+        {
+          "id": "bicep-curl",
+          "name": "Bicep Curl",
+          "type": "resistance",
+          "difficulty": "beginner",
+          "description": "Classic bicep exercise using dumbbells or barbell",
+          "instructions": [
+            "Stand with feet shoulder-width apart",
+            "Hold weights at your sides with palms facing forward",
+            "Slowly curl the weights up to your shoulders",
+            "Lower the weights back down with control"
+          ],
+          "tips": [
+            "Keep your elbows close to your body",
+            "Don't swing the weights",
+            "Focus on controlled movement"
+          ],
+          "musclesTargeted": ["biceps"],
+          "equipment": ["dumbbells", "barbell"]
+        },
+        {
+          "id": "chin-ups",
+          "name": "Chin-ups",
+          "type": "bodyweight",
+          "difficulty": "intermediate",
+          "description": "Bodyweight pulling exercise with underhand grip",
+          "instructions": [
+            "Hang from a pull-up bar with underhand grip",
+            "Pull your body up until chin clears the bar",
+            "Lower yourself down with control",
+            "Repeat for desired reps"
+          ],
+          "tips": [
+            "Engage your core throughout the movement",
+            "Focus on pulling with your back and biceps",
+            "Use assistance if needed when starting"
+          ],
+          "musclesTargeted": ["biceps", "latissimus-dorsi"],
+          "equipment": ["pull-up-bar"]
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "name": "Pectoralis Major",
+      "scientificName": "Pectoralis major",
+      "description": "Large fan-shaped muscle covering much of the front of your chest.",
+      "origin": "Clavicle, sternum, and costal cartilages",
+      "insertion": "Lateral lip of bicipital groove of humerus",
+      "function": "Adduction, flexion, and internal rotation of arm",
+      "position": { "x": 0, "y": 1.4, "z": 0.8 },
+      "color": "#4ecdc4",
+      "group": "upper",
+      "exercises": [
+        {
+          "id": "push-ups",
+          "name": "Push-ups",
+          "type": "bodyweight",
+          "difficulty": "beginner",
+          "description": "Classic bodyweight chest exercise",
+          "instructions": [
+            "Start in plank position with hands shoulder-width apart",
+            "Lower your body until chest nearly touches floor",
+            "Push back up to starting position",
+            "Keep your body in a straight line"
+          ],
+          "tips": [
+            "Engage your core throughout",
+            "Don't let your hips sag",
+            "Control the descent"
+          ],
+          "musclesTargeted": ["chest", "triceps", "shoulders"],
+          "equipment": []
+        },
+        {
+          "id": "bench-press",
+          "name": "Bench Press",
+          "type": "resistance",
+          "difficulty": "intermediate",
+          "description": "Primary chest building exercise using barbell",
+          "instructions": [
+            "Lie on bench with feet flat on floor",
+            "Grip barbell slightly wider than shoulder-width",
+            "Lower bar to chest with control",
+            "Press bar back up to starting position"
+          ],
+          "tips": [
+            "Keep your shoulder blades retracted",
+            "Control the eccentric portion",
+            "Use a spotter for safety"
+          ],
+          "musclesTargeted": ["chest", "triceps", "shoulders"],
+          "equipment": ["barbell", "bench"]
+        }
+      ]
+    },
+    {
+      "id": "quadriceps",
+      "name": "Quadriceps Femoris",
+      "scientificName": "Quadriceps femoris",
+      "description": "Group of four muscles at the front of the thigh.",
+      "origin": "Ilium and femur",
+      "insertion": "Patella and tibial tuberosity",
+      "function": "Extension of knee and flexion of hip",
+      "position": { "x": 0.5, "y": 0.5, "z": 0.4 },
+      "color": "#45b7d1",
+      "group": "lower",
+      "exercises": [
+        {
+          "id": "squats",
+          "name": "Squats",
+          "type": "bodyweight",
+          "difficulty": "beginner",
+          "description": "Fundamental lower body exercise",
+          "instructions": [
+            "Stand with feet shoulder-width apart",
+            "Lower your body as if sitting back into a chair",
+            "Keep your chest up and knees in line with toes",
+            "Push through heels to return to standing"
+          ],
+          "tips": [
+            "Keep your weight in your heels",
+            "Don't let knees cave inward",
+            "Go as low as your mobility allows"
+          ],
+          "musclesTargeted": ["quadriceps", "glutes"],
+          "equipment": []
+        },
+        {
+          "id": "leg-press",
+          "name": "Leg Press",
+          "type": "resistance",
+          "difficulty": "beginner",
+          "description": "Machine-based quad exercise",
+          "instructions": [
+            "Sit in leg press machine with back against pad",
+            "Place feet shoulder-width apart on platform",
+            "Lower weight by bending knees to 90 degrees",
+            "Press weight back up through heels"
+          ],
+          "tips": [
+            "Don't lock knees at the top",
+            "Control the negative portion",
+            "Keep core engaged"
+          ],
+          "musclesTargeted": ["quadriceps", "glutes"],
+          "equipment": ["leg-press-machine"]
+        }
+      ]
+    }
+  ]
+}

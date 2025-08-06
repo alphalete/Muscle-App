@@ -10,19 +10,22 @@ import { Badge } from "./components/ui/badge";
 import { Textarea } from "./components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { Users, DollarSign, Calendar, TrendingUp, Plus, UserPlus, CreditCard } from "lucide-react";
+import { Users, DollarSign, Calendar, TrendingUp, Plus, UserPlus, CreditCard, AlertCircle, Clock } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 function App() {
   const [dashboardStats, setDashboardStats] = useState({
-    activeMembers: 0,
+    totalMembers: 0,
+    activeBillingCycles: 0,
     monthlyRevenue: 0,
-    upcomingRenewals: 0,
-    totalMembers: 0
+    overdueCycles: 0,
+    unpaidAmount: 0
   });
   const [members, setMembers] = useState([]);
+  const [billingCycles, setBillingCycles] = useState([]);
+  const [unpaidCycles, setUnpaidCycles] = useState([]);
   const [payments, setPayments] = useState([]);
   const [leads, setLeads] = useState([]);
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -34,17 +37,15 @@ function App() {
     phone: "",
     email: "",
     joinDate: new Date().toISOString().split('T')[0],
-    status: "Active",
+    billingIntervalDays: 30,
     notes: ""
   });
   
   const [paymentForm, setPaymentForm] = useState({
-    memberId: "",
+    billingCycleId: "",
     amount: "",
     date: new Date().toISOString().split('T')[0],
-    method: "Cash",
-    status: "Paid",
-    dueDate: new Date().toISOString().split('T')[0]
+    method: "Cash"
   });
 
   const [leadForm, setLeadForm] = useState({
@@ -57,7 +58,7 @@ function App() {
     notes: ""
   });
 
-  // Fetch dashboard stats
+  // Fetch functions
   const fetchDashboardStats = async () => {
     try {
       const response = await axios.get(`${API}/dashboard`);
@@ -67,7 +68,6 @@ function App() {
     }
   };
 
-  // Fetch members
   const fetchMembers = async () => {
     try {
       const response = await axios.get(`${API}/members`);
@@ -77,7 +77,24 @@ function App() {
     }
   };
 
-  // Fetch payments
+  const fetchBillingCycles = async () => {
+    try {
+      const response = await axios.get(`${API}/billing-cycles`);
+      setBillingCycles(response.data);
+    } catch (error) {
+      console.error('Error fetching billing cycles:', error);
+    }
+  };
+
+  const fetchUnpaidCycles = async () => {
+    try {
+      const response = await axios.get(`${API}/billing-cycles/unpaid`);
+      setUnpaidCycles(response.data);
+    } catch (error) {
+      console.error('Error fetching unpaid cycles:', error);
+    }
+  };
+
   const fetchPayments = async () => {
     try {
       const response = await axios.get(`${API}/payments`);
@@ -87,7 +104,6 @@ function App() {
     }
   };
 
-  // Fetch leads
   const fetchLeads = async () => {
     try {
       const response = await axios.get(`${API}/leads`);
@@ -102,17 +118,21 @@ function App() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await axios.post(`${API}/members`, memberForm);
+      await axios.post(`${API}/members`, {
+        ...memberForm,
+        billingIntervalDays: parseInt(memberForm.billingIntervalDays)
+      });
       setMemberForm({
         name: "",
         phone: "",
         email: "",
         joinDate: new Date().toISOString().split('T')[0],
-        status: "Active",
+        billingIntervalDays: 30,
         notes: ""
       });
       await fetchMembers();
       await fetchDashboardStats();
+      await fetchUnpaidCycles();
     } catch (error) {
       console.error('Error creating member:', error);
     }
@@ -129,15 +149,15 @@ function App() {
         amount: parseFloat(paymentForm.amount)
       });
       setPaymentForm({
-        memberId: "",
+        billingCycleId: "",
         amount: "",
         date: new Date().toISOString().split('T')[0],
-        method: "Cash",
-        status: "Paid",
-        dueDate: new Date().toISOString().split('T')[0]
+        method: "Cash"
       });
       await fetchPayments();
       await fetchDashboardStats();
+      await fetchUnpaidCycles();
+      await fetchBillingCycles();
     } catch (error) {
       console.error('Error creating payment:', error);
     }
@@ -169,17 +189,18 @@ function App() {
   useEffect(() => {
     fetchDashboardStats();
     fetchMembers();
+    fetchBillingCycles();
+    fetchUnpaidCycles();
     fetchPayments();
     fetchLeads();
   }, []);
 
   const getStatusBadgeColor = (status) => {
     switch (status) {
-      case 'Active': return 'bg-green-100 text-green-800';
-      case 'Expired': return 'bg-red-100 text-red-800';
-      case 'On Hold': return 'bg-yellow-100 text-yellow-800';
       case 'Paid': return 'bg-green-100 text-green-800';
       case 'Unpaid': return 'bg-red-100 text-red-800';
+      case 'Partially Paid': return 'bg-yellow-100 text-yellow-800';
+      case 'Overdue': return 'bg-red-100 text-red-800 border-red-300';
       case 'New': return 'bg-blue-100 text-blue-800';
       case 'Contacted': return 'bg-yellow-100 text-yellow-800';
       case 'Converted': return 'bg-green-100 text-green-800';
@@ -199,6 +220,16 @@ function App() {
     return new Date(dateString).toLocaleDateString();
   };
 
+  const getMemberName = (memberId) => {
+    const member = members.find(m => m.member?.id === memberId);
+    return member?.member?.name || 'Unknown Member';
+  };
+
+  const getCycleInfo = (cycleId) => {
+    const cycle = [...billingCycles, ...unpaidCycles].find(c => c.id === cycleId);
+    return cycle || null;
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -210,6 +241,7 @@ function App() {
                 <span className="text-white font-bold text-sm">GC</span>
               </div>
               <h1 className="text-xl font-bold text-gray-900">GymCore</h1>
+              <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">Billing System</span>
             </div>
           </div>
         </div>
@@ -218,7 +250,7 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
               Dashboard
@@ -226,6 +258,10 @@ function App() {
             <TabsTrigger value="members" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Members
+            </TabsTrigger>
+            <TabsTrigger value="billing" className="flex items-center gap-2">
+              <Calendar className="w-4 h-4" />
+              Billing
             </TabsTrigger>
             <TabsTrigger value="payments" className="flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
@@ -239,17 +275,26 @@ function App() {
 
           {/* Dashboard Tab */}
           <TabsContent value="dashboard" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Active Members</CardTitle>
+                  <CardTitle className="text-sm font-medium">Total Members</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{dashboardStats.activeMembers}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Total: {dashboardStats.totalMembers}
-                  </p>
+                  <div className="text-2xl font-bold">{dashboardStats.totalMembers}</div>
+                  <p className="text-xs text-muted-foreground">Active memberships</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Billing</CardTitle>
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{dashboardStats.activeBillingCycles}</div>
+                  <p className="text-xs text-muted-foreground">Ongoing cycles</p>
                 </CardContent>
               </Card>
               
@@ -260,49 +305,62 @@ function App() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{formatCurrency(dashboardStats.monthlyRevenue)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Current month
-                  </p>
+                  <p className="text-xs text-muted-foreground">Current month</p>
                 </CardContent>
               </Card>
               
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Upcoming Renewals</CardTitle>
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium">Overdue</CardTitle>
+                  <AlertCircle className="h-4 w-4 text-red-500" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{dashboardStats.upcomingRenewals}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Next 7 days
-                  </p>
+                  <div className="text-2xl font-bold text-red-600">{dashboardStats.overdueCycles}</div>
+                  <p className="text-xs text-muted-foreground">Need attention</p>
                 </CardContent>
               </Card>
               
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Quick Actions</CardTitle>
-                  <Plus className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium">Unpaid Amount</CardTitle>
+                  <Clock className="h-4 w-4 text-yellow-500" />
                 </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button 
-                    size="sm" 
-                    className="w-full" 
-                    onClick={() => setActiveTab("members")}
-                  >
-                    Add Member
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={() => setActiveTab("payments")}
-                  >
-                    Log Payment
-                  </Button>
+                <CardContent>
+                  <div className="text-2xl font-bold text-yellow-600">{formatCurrency(dashboardStats.unpaidAmount)}</div>
+                  <p className="text-xs text-muted-foreground">Pending collection</p>
                 </CardContent>
               </Card>
             </div>
+
+            {/* Unpaid Cycles Dashboard */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Unpaid Billing Cycles</CardTitle>
+                <CardDescription>Members with outstanding payments</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {unpaidCycles.slice(0, 10).map((cycle) => (
+                    <div key={cycle.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div>
+                        <div className="font-medium">{getMemberName(cycle.memberId)}</div>
+                        <div className="text-sm text-gray-600">
+                          Due: {formatDate(cycle.dueDate)} • {formatCurrency(cycle.amountDue)}
+                        </div>
+                      </div>
+                      <Badge className={getStatusBadgeColor(cycle.status)}>
+                        {cycle.status}
+                      </Badge>
+                    </div>
+                  ))}
+                  {unpaidCycles.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      🎉 All billing cycles are up to date!
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Members Tab */}
@@ -320,7 +378,7 @@ function App() {
                   <DialogHeader>
                     <DialogTitle>Add New Member</DialogTitle>
                     <DialogDescription>
-                      Enter member information to create a new account.
+                      Enter member information to create a new account with billing cycle.
                     </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={handleCreateMember} className="space-y-4">
@@ -366,20 +424,15 @@ function App() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="status">Status</Label>
-                        <Select 
-                          value={memberForm.status} 
-                          onValueChange={(value) => setMemberForm({...memberForm, status: value})}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Active">Active</SelectItem>
-                            <SelectItem value="Expired">Expired</SelectItem>
-                            <SelectItem value="On Hold">On Hold</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Label htmlFor="billingIntervalDays">Billing Interval (Days)</Label>
+                        <Input
+                          id="billingIntervalDays"
+                          type="number"
+                          min="1"
+                          value={memberForm.billingIntervalDays}
+                          onChange={(e) => setMemberForm({...memberForm, billingIntervalDays: e.target.value})}
+                          required
+                        />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -400,30 +453,72 @@ function App() {
             </div>
 
             <div className="grid gap-4">
-              {members.map((member) => (
-                <Card key={member.id}>
+              {members.map((memberData) => {
+                const member = memberData.member;
+                const currentCycle = memberData.currentCycle;
+                return (
+                  <Card key={member.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-1">
+                          <h3 className="font-semibold">{member.name}</h3>
+                          <div className="text-sm text-gray-600">
+                            {member.email} • {member.phone}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            Joined: {formatDate(member.joinDate)} • Billing: {member.billingIntervalDays} days
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          {currentCycle ? (
+                            <div className="space-y-1">
+                              <Badge className={getStatusBadgeColor(currentCycle.status)}>
+                                {currentCycle.status}
+                              </Badge>
+                              <div className="text-xs text-gray-500">
+                                Due: {formatDate(currentCycle.dueDate)}
+                              </div>
+                            </div>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-800">All Paid</Badge>
+                          )}
+                        </div>
+                      </div>
+                      {member.notes && (
+                        <div className="mt-2 text-sm text-gray-600">
+                          <strong>Notes:</strong> {member.notes}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          {/* Billing Tab */}
+          <TabsContent value="billing" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold">Billing Cycles</h2>
+            </div>
+
+            <div className="grid gap-4">
+              {billingCycles.map((cycle) => (
+                <Card key={cycle.id}>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
-                        <h3 className="font-semibold">{member.name}</h3>
+                        <h3 className="font-semibold">{getMemberName(cycle.memberId)}</h3>
                         <div className="text-sm text-gray-600">
-                          {member.email} • {member.phone}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          Joined: {formatDate(member.joinDate)}
+                          {formatCurrency(cycle.amountDue)} • {formatDate(cycle.startDate)} to {formatDate(cycle.dueDate)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <Badge className={getStatusBadgeColor(member.status)}>
-                          {member.status}
+                        <Badge className={getStatusBadgeColor(cycle.status)}>
+                          {cycle.status}
                         </Badge>
                       </div>
                     </div>
-                    {member.notes && (
-                      <div className="mt-2 text-sm text-gray-600">
-                        <strong>Notes:</strong> {member.notes}
-                      </div>
-                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -438,31 +533,31 @@ function App() {
                 <DialogTrigger asChild>
                   <Button>
                     <Plus className="w-4 h-4 mr-2" />
-                    Log Payment
+                    Record Payment
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                   <DialogHeader>
-                    <DialogTitle>Log Payment</DialogTitle>
+                    <DialogTitle>Record Payment</DialogTitle>
                     <DialogDescription>
-                      Record a new payment for a member.
+                      Record a payment for a billing cycle.
                     </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={handleCreatePayment} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="memberId">Member</Label>
+                      <Label htmlFor="billingCycleId">Billing Cycle</Label>
                       <Select 
-                        value={paymentForm.memberId} 
-                        onValueChange={(value) => setPaymentForm({...paymentForm, memberId: value})}
+                        value={paymentForm.billingCycleId} 
+                        onValueChange={(value) => setPaymentForm({...paymentForm, billingCycleId: value})}
                         required
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a member" />
+                          <SelectValue placeholder="Select a billing cycle" />
                         </SelectTrigger>
                         <SelectContent>
-                          {members.map((member) => (
-                            <SelectItem key={member.id} value={member.id}>
-                              {member.name}
+                          {unpaidCycles.map((cycle) => (
+                            <SelectItem key={cycle.id} value={cycle.id}>
+                              {getMemberName(cycle.memberId)} - Due: {formatDate(cycle.dueDate)} ({formatCurrency(cycle.amountDue)})
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -498,45 +593,18 @@ function App() {
                         </Select>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="date">Payment Date</Label>
-                        <Input
-                          id="date"
-                          type="date"
-                          value={paymentForm.date}
-                          onChange={(e) => setPaymentForm({...paymentForm, date: e.target.value})}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="dueDate">Due Date</Label>
-                        <Input
-                          id="dueDate"
-                          type="date"
-                          value={paymentForm.dueDate}
-                          onChange={(e) => setPaymentForm({...paymentForm, dueDate: e.target.value})}
-                          required
-                        />
-                      </div>
-                    </div>
                     <div className="space-y-2">
-                      <Label htmlFor="paymentStatus">Payment Status</Label>
-                      <Select 
-                        value={paymentForm.status} 
-                        onValueChange={(value) => setPaymentForm({...paymentForm, status: value})}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Paid">Paid</SelectItem>
-                          <SelectItem value="Unpaid">Unpaid</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Label htmlFor="date">Payment Date</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        value={paymentForm.date}
+                        onChange={(e) => setPaymentForm({...paymentForm, date: e.target.value})}
+                        required
+                      />
                     </div>
                     <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? "Logging..." : "Log Payment"}
+                      {isLoading ? "Recording..." : "Record Payment"}
                     </Button>
                   </form>
                 </DialogContent>
@@ -545,7 +613,7 @@ function App() {
 
             <div className="grid gap-4">
               {payments.map((payment) => {
-                const member = members.find(m => m.id === payment.memberId);
+                const cycleInfo = getCycleInfo(payment.billingCycleId);
                 return (
                   <Card key={payment.id}>
                     <CardContent className="p-4">
@@ -553,16 +621,14 @@ function App() {
                         <div className="space-y-1">
                           <h3 className="font-semibold">{formatCurrency(payment.amount)}</h3>
                           <div className="text-sm text-gray-600">
-                            {member ? member.name : 'Unknown Member'} • {payment.method}
+                            {cycleInfo ? getMemberName(cycleInfo.memberId) : 'Unknown'} • {payment.method}
                           </div>
                           <div className="text-xs text-gray-500">
-                            Payment Date: {formatDate(payment.date)} | Due: {formatDate(payment.dueDate)}
+                            Payment Date: {formatDate(payment.date)}
                           </div>
                         </div>
                         <div className="text-right">
-                          <Badge className={getStatusBadgeColor(payment.status)}>
-                            {payment.status}
-                          </Badge>
+                          <div className="text-sm font-medium text-green-600">Recorded</div>
                         </div>
                       </div>
                     </CardContent>
@@ -572,7 +638,7 @@ function App() {
             </div>
           </TabsContent>
 
-          {/* Leads Tab */}
+          {/* Leads Tab - unchanged */}
           <TabsContent value="leads" className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold">Leads</h2>

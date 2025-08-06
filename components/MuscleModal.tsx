@@ -34,7 +34,15 @@ export default function MuscleModal({ muscle, onClose }: MuscleModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div 
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      onClick={(e) => {
+        // Only close if clicking the backdrop, not the modal content
+        if (e.target === e.currentTarget) {
+          onClose()
+        }
+      }}
+    >
       <div className="bg-black/90 border border-white/20 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/20">
@@ -64,6 +72,7 @@ export default function MuscleModal({ muscle, onClose }: MuscleModalProps) {
             <button
               onClick={onClose}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              title="Close modal"
             >
               <X className="h-6 w-6 text-white" />
             </button>

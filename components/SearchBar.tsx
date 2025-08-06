@@ -88,12 +88,12 @@ export default function SearchBar({ value, onChange, onMuscleSelect }: SearchBar
 
       {/* Dropdown */}
       {isOpen && filteredMuscles.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-black/90 backdrop-blur-sm border border-white/20 rounded-lg shadow-lg max-h-60 overflow-y-auto z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 bg-black/95 backdrop-blur-sm border border-white/20 rounded-lg shadow-2xl max-h-60 overflow-y-auto z-[60]">
           {filteredMuscles.map((muscle) => (
             <button
               key={muscle.id}
               onClick={() => handleSelectMuscle(muscle)}
-              className="w-full px-4 py-2 text-left hover:bg-white/10 transition-colors group"
+              className="w-full px-4 py-3 text-left hover:bg-white/10 transition-colors group border-b border-white/5 last:border-b-0"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -101,7 +101,7 @@ export default function SearchBar({ value, onChange, onMuscleSelect }: SearchBar
                   <div className="text-white/60 text-sm italic">{muscle.scientificName}</div>
                 </div>
                 <div 
-                  className="w-3 h-3 rounded-full"
+                  className="w-3 h-3 rounded-full ring-1 ring-white/20"
                   style={{ backgroundColor: muscle.color }}
                 />
               </div>

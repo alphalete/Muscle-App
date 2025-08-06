@@ -607,8 +607,16 @@ async def get_payments():
     try:
         payments_cursor = db.payments.find().sort("date", -1)
         payments = []
-        async for payment in payments_cursor:
-            payments.append(Payment(**payment))
+        async for payment_data in payments_cursor:
+            try:
+                # Only process payments that have billingCycleId (new format)
+                if 'billingCycleId' in payment_data:
+                    payments.append(Payment(**payment_data))
+                else:
+                    logger.warning(f"Skipping legacy payment record: {payment_data.get('id', 'unknown')}")
+            except Exception as payment_error:
+                logger.error(f"Error processing payment {payment_data.get('id', 'unknown')}: {payment_error}")
+                continue
         return payments
     except Exception as e:
         logger.error(f"Get payments error: {e}")

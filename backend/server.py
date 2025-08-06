@@ -476,6 +476,27 @@ async def get_members():
         logger.error(f"Get members error: {e}")
         raise HTTPException(status_code=500, detail="Failed to get members")
 
+@api_router.delete("/members/{member_id}")
+async def delete_member(member_id: str):
+    try:
+        # Check if member has any billing cycles
+        billing_cycles_count = await db.billing_cycles.count_documents({"memberId": member_id})
+        if billing_cycles_count > 0:
+            # Soft delete approach - we could also cascade delete all related data
+            # For now, we'll allow deletion but inform about related data
+            await db.billing_cycles.delete_many({"memberId": member_id})
+            await db.payments.delete_many({"billingCycleId": {"$in": [
+                cycle["id"] async for cycle in db.billing_cycles.find({"memberId": member_id})
+            ]}})
+        
+        result = await db.members.delete_one({"id": member_id})
+        if result.deleted_count:
+            return {"message": "Member and related data deleted successfully"}
+        raise HTTPException(status_code=404, detail="Member not found")
+    except Exception as e:
+        logger.error(f"Delete member error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete member")
+
 @api_router.get("/members/{member_id}", response_model=MemberDetail)
 async def get_member_detail(member_id: str):
     try:

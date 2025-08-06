@@ -233,6 +233,38 @@ function App() {
     });
   };
 
+  // Delete member
+  const handleDeleteMember = async () => {
+    if (!deletingMember) return;
+    setIsLoading(true);
+    try {
+      await axios.delete(`${API}/members/${deletingMember.id}`);
+      setDeletingMember(null);
+      await fetchMembers();
+      await fetchDashboardStats();
+      await fetchUnpaidCycles();
+    } catch (error) {
+      console.error('Error deleting member:', error);
+    }
+    setIsLoading(false);
+  };
+
+  // Delete plan
+  const handleDeletePlan = async () => {
+    if (!deletingPlan) return;
+    setIsLoading(true);
+    try {
+      await axios.delete(`${API}/membership-plans/${deletingPlan.id}`);
+      setDeletingPlan(null);
+      await fetchMembershipPlans();
+    } catch (error) {
+      console.error('Error deleting plan:', error);
+      // Handle error - maybe plan is in use
+      alert('Cannot delete plan - it may be in use by members');
+    }
+    setIsLoading(false);
+  };
+
   // Create payment
   const handleCreatePayment = async (e) => {
     e.preventDefault();

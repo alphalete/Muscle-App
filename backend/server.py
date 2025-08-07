@@ -487,20 +487,32 @@ async def get_members():
 @api_router.delete("/members/{member_id}")
 async def delete_member(member_id: str):
     try:
-        # Check if member has any billing cycles
-        billing_cycles_count = await db.billing_cycles.count_documents({"memberId": member_id})
-        if billing_cycles_count > 0:
-            # Soft delete approach - we could also cascade delete all related data
-            # For now, we'll allow deletion but inform about related data
-            await db.billing_cycles.delete_many({"memberId": member_id})
-            await db.payments.delete_many({"billingCycleId": {"$in": [
-                cycle["id"] async for cycle in db.billing_cycles.find({"memberId": member_id})
-            ]}})
+        # Check if member exists first
+        existing_member = await db.members.find_one({"id": member_id})
+        if not existing_member:
+            raise HTTPException(status_code=404, detail="Member not found")
         
+        # Get all billing cycles for this member
+        billing_cycles = []
+        billing_cycles_cursor = db.billing_cycles.find({"memberId": member_id})
+        async for cycle in billing_cycles_cursor:
+            billing_cycles.append(cycle['id'])
+        
+        # Delete all payments for these billing cycles
+        if billing_cycles:
+            await db.payments.delete_many({"billingCycleId": {"$in": billing_cycles}})
+        
+        # Delete all billing cycles for this member
+        await db.billing_cycles.delete_many({"memberId": member_id})
+        
+        # Finally, delete the member
         result = await db.members.delete_one({"id": member_id})
         if result.deleted_count:
-            return {"message": "Member and related data deleted successfully"}
+            return {"message": f"Member and related data deleted successfully. Removed {len(billing_cycles)} billing cycles."}
         raise HTTPException(status_code=404, detail="Member not found")
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
     except Exception as e:
         logger.error(f"Delete member error: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete member")

@@ -259,8 +259,16 @@ function App() {
       await fetchMembershipPlans();
     } catch (error) {
       console.error('Error deleting plan:', error);
-      // Handle error - maybe plan is in use
-      alert('Cannot delete plan - it may be in use by members');
+      // Show more specific error messages
+      if (error.response?.status === 400) {
+        alert(error.response.data.detail || 'Cannot delete plan - it is being used by members. Please reassign members to different plans first.');
+      } else if (error.response?.status === 404) {
+        alert('Plan not found. It may have already been deleted.');
+        setDeletingPlan(null);
+        await fetchMembershipPlans();
+      } else {
+        alert('Failed to delete plan. Please try again.');
+      }
     }
     setIsLoading(false);
   };

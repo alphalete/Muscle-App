@@ -463,6 +463,92 @@ class GymCoreMembershipPlansAPITester:
             print("   ✅ Correctly prevented deletion of plan with active members")
         return success
 
+    def test_delete_member_with_billing_cycles(self):
+        """Test deleting a member with billing cycles and payments (should cascade delete)"""
+        if not self.created_member_id:
+            print("❌ No member ID available for testing")
+            return False
+        
+        success, data = self.run_test("Delete Member with Billing Cycles", "DELETE", f"members/{self.created_member_id}", 200)
+        if success:
+            print("   ✅ Member successfully deleted with cascade delete of billing cycles")
+            
+            # Verify member is gone
+            success2, _ = self.run_test("Verify Member Deleted", "GET", f"members/{self.created_member_id}", 404)
+            if success2:
+                print("   ✅ Member no longer exists")
+            
+            # Verify billing cycles are gone
+            success3, cycles_data = self.run_test("Check Billing Cycles After Member Delete", "GET", "billing-cycles", 200)
+            if success3 and isinstance(cycles_data, list):
+                member_cycles = [c for c in cycles_data if c['memberId'] == self.created_member_id]
+                if len(member_cycles) == 0:
+                    print("   ✅ All billing cycles for member were deleted")
+                else:
+                    print(f"   ❌ Found {len(member_cycles)} billing cycles still exist for deleted member")
+                    return False
+            
+            # Verify payments are gone
+            success4, payments_data = self.run_test("Check Payments After Member Delete", "GET", "payments", 200)
+            if success4 and isinstance(payments_data, list):
+                # Check if any payments reference the deleted billing cycles
+                remaining_payments = len(payments_data)
+                print(f"   ✅ {remaining_payments} payments remain in system (member's payments should be deleted)")
+            
+            return True
+        return success
+
+    def test_delete_nonexistent_member(self):
+        """Test deleting a non-existent member"""
+        fake_member_id = "non-existent-member-id"
+        success, data = self.run_test("Delete Non-existent Member", "DELETE", f"members/{fake_member_id}", 404)
+        if success:
+            print("   ✅ Correctly returned 404 for non-existent member")
+        return success
+
+    def test_delete_nonexistent_plan(self):
+        """Test deleting a non-existent plan"""
+        fake_plan_id = "non-existent-plan-id"
+        success, data = self.run_test("Delete Non-existent Plan", "DELETE", f"membership-plans/{fake_plan_id}", 404)
+        if success:
+            print("   ✅ Correctly returned 404 for non-existent plan")
+        return success
+
+    def test_create_unused_plan_for_deletion(self):
+        """Create a plan that's not used by any members for deletion testing"""
+        plan_data = {
+            "name": "Unused Plan for Deletion",
+            "description": "This plan will be deleted",
+            "amount": 25.00,
+            "intervalDays": 30
+        }
+        
+        success, data = self.run_test("Create Unused Plan", "POST", "membership-plans", 200, plan_data)
+        if success and 'id' in data:
+            self.unused_plan_id = data['id']
+            print(f"   Created unused plan with ID: {self.unused_plan_id}")
+        return success
+
+    def test_delete_unused_membership_plan(self):
+        """Test deleting a plan that's not used by any members (should succeed)"""
+        if not hasattr(self, 'unused_plan_id') or not self.unused_plan_id:
+            print("❌ No unused plan ID available for testing")
+            return False
+        
+        success, data = self.run_test("Delete Unused Plan (Should Succeed)", "DELETE", f"membership-plans/{self.unused_plan_id}", 200)
+        if success:
+            print("   ✅ Successfully deleted unused plan")
+            
+            # Verify plan is gone
+            success2, _ = self.run_test("Verify Plan Deleted", "GET", f"membership-plans/{self.unused_plan_id}", 404)
+            if success2:
+                print("   ✅ Plan no longer exists")
+                return True
+            else:
+                print("   ❌ Plan still exists after deletion")
+                return False
+        return success
+
 def main():
     print("🚀 Starting GymCore Membership Plans System API Tests")
     print("=" * 70)

@@ -1099,6 +1099,101 @@ function App() {
             </DialogContent>
           </Dialog>
         )}
+
+        {/* Delete Member Confirmation Modal */}
+        {deletingMember && (
+          <Dialog open={!!deletingMember} onOpenChange={() => setDeletingMember(null)}>
+            <DialogContent className="modal-content sm:max-w-[425px]">
+              <DialogHeader className="modal-header">
+                <DialogTitle className="modal-title text-red-600">Delete Member</DialogTitle>
+                <DialogDescription className="modal-description">
+                  Are you sure you want to delete <strong>{deletingMember.name}</strong>? This action cannot be undone and will remove all billing history and payments.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="modal-body">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex">
+                    <div className="flex-shrink-0">
+                      <AlertTriangle className="h-5 w-5 text-red-400" />
+                    </div>
+                    <div className="ml-3">
+                      <h3 className="text-sm font-medium text-red-800">Warning</h3>
+                      <div className="mt-1 text-sm text-red-700">
+                        This will permanently delete:
+                        <ul className="list-disc list-inside mt-1">
+                          <li>Member profile and contact information</li>
+                          <li>All billing cycles and payment history</li>
+                          <li>Any outstanding payment records</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button 
+                    className="btn-secondary flex-1"
+                    onClick={() => setDeletingMember(null)}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    className="bg-red-600 hover:bg-red-700 text-white flex-1"
+                    onClick={handleDeleteMember}
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Deleting..." : "Delete Member"}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Delete Plan Confirmation Modal */}
+        {deletingPlan && (
+          <Dialog open={!!deletingPlan} onOpenChange={() => setDeletingPlan(null)}>
+            <DialogContent className="modal-content sm:max-w-[425px]">
+              <DialogHeader className="modal-header">
+                <DialogTitle className="modal-title text-red-600">Delete Membership Plan</DialogTitle>
+                <DialogDescription className="modal-description">
+                  Are you sure you want to delete the <strong>{deletingPlan.name}</strong> plan? This action cannot be undone.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="modal-body">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex">
+                    <div className="flex-shrink-0">
+                      <AlertTriangle className="h-5 w-5 text-red-400" />
+                    </div>
+                    <div className="ml-3">
+                      <h3 className="text-sm font-medium text-red-800">Warning</h3>
+                      <div className="mt-1 text-sm text-red-700">
+                        This plan cannot be deleted if any members are currently using it. Make sure to reassign all members to different plans first.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button 
+                    className="btn-secondary flex-1"
+                    onClick={() => setDeletingPlan(null)}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    className="bg-red-600 hover:bg-red-700 text-white flex-1"
+                    onClick={handleDeletePlan}
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Deleting..." : "Delete Plan"}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
       </main>
     </div>
   );

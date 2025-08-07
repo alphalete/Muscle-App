@@ -383,15 +383,23 @@ async def update_membership_plan(plan_id: str, plan: MembershipPlanCreate):
 @api_router.delete("/membership-plans/{plan_id}")
 async def delete_membership_plan(plan_id: str):
     try:
+        # Check if plan exists first
+        existing_plan = await db.membership_plans.find_one({"id": plan_id})
+        if not existing_plan:
+            raise HTTPException(status_code=404, detail="Membership plan not found")
+        
         # Check if any members are using this plan
         member_count = await db.members.count_documents({"planId": plan_id})
         if member_count > 0:
-            raise HTTPException(status_code=400, detail="Cannot delete plan with active members")
+            raise HTTPException(status_code=400, detail=f"Cannot delete plan - {member_count} members are using this plan. Please reassign members to different plans first.")
         
         result = await db.membership_plans.delete_one({"id": plan_id})
         if result.deleted_count:
             return {"message": "Membership plan deleted successfully"}
         raise HTTPException(status_code=404, detail="Membership plan not found")
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
     except Exception as e:
         logger.error(f"Delete membership plan error: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete membership plan")

@@ -592,7 +592,14 @@ def main():
         
         # Final Tests
         tester.test_dashboard_stats_updated,
-        tester.test_delete_membership_plan_with_members
+        
+        # DELETE Functionality Tests
+        tester.test_delete_membership_plan_with_members,
+        tester.test_delete_nonexistent_member,
+        tester.test_delete_nonexistent_plan,
+        tester.test_create_unused_plan_for_deletion,
+        tester.test_delete_unused_membership_plan,
+        tester.test_delete_member_with_billing_cycles
     ]
     
     # Run all tests
